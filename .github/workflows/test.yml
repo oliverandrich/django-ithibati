@@ -105,6 +105,10 @@ jobs:
           key: uv-${{ runner.os }}-${{ matrix.python-version }}-${{ hashFiles('uv.lock') }}
           restore-keys: uv-${{ runner.os }}-${{ matrix.python-version }}-
 
+      # tests/test_package.py calls makemessages, msgfmt and msgcmp.
+      - name: Install gettext
+        run: sudo apt-get install --no-install-recommends -y gettext
+
       - name: Test with tox
         run: mise run test-all
 
@@ -151,6 +155,10 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
+      # tests/test_package.py calls makemessages, msgfmt and msgcmp.
+      - name: Install gettext
+        run: sudo apt-get install --no-install-recommends -y gettext
+
       # Row locks only hold on PostgreSQL; SQLite skips the concurrent recovery test.
       - name: Run the suite against PostgreSQL
         run: mise run test-postgres
@@ -187,6 +195,10 @@ jobs:
 
       - name: Install dependencies
         run: uv sync --locked
+
+      # tests/test_package.py calls makemessages, msgfmt and msgcmp.
+      - name: Install gettext
+        run: sudo apt-get install --no-install-recommends -y gettext
 
       # Also runs the JavaScript tests in node.
       - name: Run the suite with coverage
