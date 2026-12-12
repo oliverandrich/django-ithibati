@@ -1,11 +1,12 @@
+{% extends "ithibati/email/base.html" %}
+
 {% load i18n %}
-{% get_current_language as LANGUAGE_CODE %}
-<!doctype html>
-<html lang="{{ LANGUAGE_CODE }}">
-    <body>
-        <p>
-            {% blocktranslate %}Your {{ site_name }} account is identified by {{ address }} from now on.{% endblocktranslate %}
-        </p>
-        <p>{% translate "If you did not change it, sign in with your passkey and change it back." %}</p>
-    </body>
-</html>
+
+{% block content %}
+    <p style="margin: 0 0 16px;">
+        {% blocktranslate %}Your {{ site_name }} account is identified by {{ address }} from now on.{% endblocktranslate %}
+    </p>
+    <p style="margin: 0; color: #656d76;">
+        {% translate "If you did not change it, sign in with your passkey and change it back." %}
+    </p>
+{% endblock content %}

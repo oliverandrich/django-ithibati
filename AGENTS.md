@@ -20,6 +20,7 @@ src/ithibati/
 ├── confirmation.py  # confirmation_required and the session's confirmation
 ├── address.py       # address changes confirmed by a mailed link
 ├── mail.py          # send(): mails rendered from templates a project overrides
+│                    # templates/ithibati/email/base.html frames every HTML mail
 ├── admin.py         # AdminSite: passkey sign-in and a fresh confirmation
 ├── checks.py        # ithibati.E001: addressed accounts need a mail server and a sender
 ├── fields.py        # IdentifierField and IdentifierValidator for the user model's USERNAME_FIELD

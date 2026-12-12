@@ -1,14 +1,13 @@
+{% extends "ithibati/email/base.html" %}
+
 {% load i18n %}
-{% get_current_language as LANGUAGE_CODE %}
-<!doctype html>
-<html lang="{{ LANGUAGE_CODE }}">
-    <body>
-        <p>
-            {% blocktranslate %}Confirm that this address identifies your {{ site_name }} account from now on:{% endblocktranslate %}
-        </p>
-        <p>
-            <a href="{{ link }}">{{ link }}</a>
-        </p>
-        <p>{% translate "Ignore this mail if you did not ask for it." %}</p>
-    </body>
-</html>
+
+{% block content %}
+    <p style="margin: 0 0 16px;">
+        {% blocktranslate %}Confirm that this address identifies your {{ site_name }} account from now on:{% endblocktranslate %}
+    </p>
+    <p style="margin: 0 0 16px; overflow-wrap: anywhere;">
+        <a href="{{ link }}" style="color: #2f5bd3;">{{ link }}</a>
+    </p>
+    <p style="margin: 0; color: #656d76;">{% translate "Ignore this mail if you did not ask for it." %}</p>
+{% endblock content %}
