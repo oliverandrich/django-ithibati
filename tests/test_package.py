@@ -1,0 +1,62 @@
+"""What an installed package holds: the browser module and a current, complete German catalogue.
+
+tox installs the wheel, so these tests fail there when the build leaves a file out.
+"""
+
+import contextlib
+import gettext
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+from django.contrib.staticfiles import finders
+from django.core.management import call_command
+from django.test import SimpleTestCase
+from django.utils import translation
+
+import ithibati
+
+PACKAGE = Path(ithibati.__file__).parent
+CATALOGUE = PACKAGE / "locale" / "de" / "LC_MESSAGES" / "django.po"
+
+
+def texts(compiled: Path) -> dict:
+    with compiled.open("rb") as file:
+        return gettext.GNUTranslations(file)._catalog  # ty: ignore[missing-attribute]
+
+
+class PackageTest(SimpleTestCase):
+    def test_the_package_serves_its_browser_module(self):
+        found = finders.find("ithibati/passkeys.mjs")
+        self.assertEqual(found, str(PACKAGE / "static" / "ithibati" / "passkeys.mjs"))
+
+    def test_pages_speak_german(self):
+        with translation.override("de"):
+            self.assertEqual(translation.gettext("Sign in"), "Anmelden")
+
+
+class CatalogueTest(SimpleTestCase):
+    def test_the_compiled_catalogue_matches_its_source(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            compiled = Path(scratch) / "django.mo"
+            subprocess.run(["msgfmt", "-o", compiled, CATALOGUE], check=True)
+            self.assertEqual(
+                texts(CATALOGUE.with_suffix(".mo")), texts(compiled), "run `mise run messages`"
+            )
+
+    def test_every_text_of_the_code_is_translated(self):
+        # makemessages runs in a copy, since it rewrites the catalogue's header every time.
+        with tempfile.TemporaryDirectory() as scratch:
+            copy = Path(scratch) / "ithibati"
+            shutil.copytree(PACKAGE, copy, ignore=shutil.ignore_patterns("__pycache__"))
+            with contextlib.chdir(copy):
+                call_command("makemessages", locale=["de"], no_obsolete=True, verbosity=0)
+            # msgcmp counts a missing text, an empty translation and a fuzzy one as failures.
+            result = subprocess.run(
+                ["msgcmp", CATALOGUE, copy / CATALOGUE.relative_to(PACKAGE)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, f"run `mise run messages`:\n{result.stderr}")

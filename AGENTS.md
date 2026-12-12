@@ -1,0 +1,68 @@
+# AGENTS.md
+
+Guidance for coding agents and contributors. Development setup and commit conventions are in
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## What this project is
+
+`django-ithibati` gives a Django project passkey-only accounts.
+It covers sign-in, recovery codes, invitations, a confirmation for sensitive views and the admin, and address changes by mail.
+Every password is unusable. The import name and the app label are `ithibati`.
+
+## Package layout
+
+```
+src/ithibati/
+├── conf.py          # the ITHIBATI setting and its defaults
+├── backends.py      # PasskeyBackend: authenticate() with a credential and a challenge
+├── models.py        # Passkey, RecoveryCode, Invitation, AddressRequest
+├── views.py         # pages and the JSON endpoints of the ceremonies
+├── confirmation.py  # confirmation_required and the session's confirmation
+├── address.py       # address changes confirmed by a mailed link
+├── mail.py          # send(): mails rendered from templates a project overrides
+├── admin.py         # AdminSite: passkey sign-in and a fresh confirmation
+├── checks.py        # ithibati.E001: addressed accounts need a mail server and a sender
+├── fields.py        # IdentifierField and IdentifierValidator for the user model's USERNAME_FIELD
+├── templatetags/    # {% csrf_attributes %} for passkeys.mjs
+├── testing.py       # SoftAuthenticator, enrol(), sign_in_confirmed(), identifier() for a project's tests
+├── static/ithibati/passkeys.mjs   # the browser half of the ceremonies
+└── management/commands/claim.py   # an invitation for the first account
+```
+
+## Invariants
+
+- ithibati takes everything project-specific from `ITHIBATI` and from `AUTH_USER_MODEL`.
+- The user model's `USERNAME_FIELD` holds a username or an address, as `ITHIBATI["IDENTIFIER"]` says.
+  Its validators check the form; ithibati's views check nothing beyond them.
+  `fields.IdentifierField` brings `IdentifierValidator`, which reads the mode at each check.
+  A mode change therefore needs no migration.
+- Challenges live in the session; `_take_challenge()` removes one before it is checked, so it serves once.
+- `passkeys.mjs` reads no cookie and no meta tag.
+  It sends the header and token that `{% csrf_attributes %}` renders onto its element.
+  The tag follows `CSRF_HEADER_NAME` and works with `CSRF_USE_SESSIONS`.
+- Templates load their tag libraries; a project need not add builtins.
+- `checks._default_backend()` picks the mail backend as Django does.
+  It reads `MAILERS` when a project sets it, else `EMAIL_BACKEND`.
+
+## Supported versions
+
+Python 3.12 to 3.15 and Django 5.2, 6.0 and 6.1, as `tox.ini` lists them.
+Code must not use syntax or APIs newer than the oldest of each.
+
+## Checks
+
+Run ruff and ty through `uv run` or `mise run check`, never bare.
+A bare `ruff` or `ty` resolves through `PATH` and can be another version than `uv.lock` pins.
+Types come from django-types; ty runs without a Django plugin.
+
+## Tests
+
+`tests/` is a small Django project: settings, URLs, a base template and `tests.testapp`.
+`testapp.User` uses `IdentifierField`, as a project's user model should.
+`BAKER_CUSTOM_FIELDS_GEN` names `ithibati.testing.identifier` for it.
+The suite runs on SQLite in memory; `DATABASE=postgres` selects PostgreSQL.
+The concurrent recovery test needs row locks and runs on PostgreSQL only.
+`passkeys.test.mjs` runs in node's own test runner, without npm packages.
+pytest imports the installed package, not `src/`: editable after `uv sync`, the built wheel under tox.
+`tests/test_package.py` therefore fails when the wheel lacks `passkeys.mjs` or `django.mo`.
+The compiled catalogue is tracked; the test compares it with `django.po` and the code's texts.
