@@ -1,0 +1,262 @@
+/*
+ * The look of ithibati's pages. A project changes it through the custom properties below,
+ * set on :root or on .ithibati, or replaces the templates. The defaults and every rule sit in
+ * :where(), so any selector of the project wins. Dark colours apply where the project's
+ * color-scheme allows them, such as <meta name="color-scheme" content="light dark">.
+ */
+
+:where(:root) {
+  --ithibati-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ithibati-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* light-dark() follows the project's color-scheme, so a light-only page stays light. */
+  --ithibati-text: light-dark(#1f2328, #e6edf3);
+  --ithibati-muted: light-dark(#656d76, #8d96a0);
+  --ithibati-background: light-dark(#ffffff, #0d1117);
+  --ithibati-surface: light-dark(#f6f8fa, #161b22);
+  --ithibati-border: light-dark(#d0d7de, #30363d);
+  --ithibati-accent: light-dark(#2f5bd3, #6d93f2);
+  --ithibati-on-accent: light-dark(#ffffff, #0d1117);
+  --ithibati-danger: light-dark(#c2242b, #f47067);
+  --ithibati-radius: 0.5rem;
+  --ithibati-gap: 1rem;
+}
+
+/* Layout: a centred column whose children keep an even distance. */
+
+:where(.ithibati) {
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: 1.5rem;
+  max-width: 26rem;
+  font-family: var(--ithibati-font);
+  line-height: 1.5;
+  color: var(--ithibati-text);
+}
+
+:where(.ithibati-wide) {
+  max-width: 40rem;
+}
+
+:where(.ithibati, .ithibati form, .ithibati-stack) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ithibati-gap);
+}
+
+:where(.ithibati) :where(*, *::before, *::after) {
+  box-sizing: inherit;
+}
+
+:where(.ithibati) :where(h1, h2, p, ol, ul) {
+  margin: 0;
+}
+
+/* The column's flex layout would otherwise show elements the page hides. */
+:where(.ithibati) :where([hidden]) {
+  display: none !important;
+}
+
+/* Text */
+
+:where(.ithibati-title) {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+:where(.ithibati-heading) {
+  margin-top: 1rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+:where(.ithibati-muted) {
+  color: var(--ithibati-muted);
+}
+
+:where(.ithibati-hint) {
+  font-size: 0.875rem;
+  color: var(--ithibati-muted);
+}
+
+:where(.ithibati-error) {
+  font-size: 0.875rem;
+  color: var(--ithibati-danger);
+}
+
+/* An empty message line takes no room until the script fills it. It stays in the
+   accessibility tree, so a screen reader announces the text that arrives. */
+:where(.ithibati-error:empty) {
+  position: absolute;
+}
+
+:where(.ithibati-link) {
+  color: var(--ithibati-accent);
+  text-underline-offset: 0.2em;
+}
+
+:where(.ithibati-mono) {
+  font-family: var(--ithibati-mono);
+}
+
+/* Fields */
+
+:where(.ithibati-field) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+:where(.ithibati-label) {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+:where(.ithibati-input) {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: var(--ithibati-background);
+  border: 1px solid var(--ithibati-border);
+  border-radius: var(--ithibati-radius);
+}
+
+:where(.ithibati-input:focus-visible) {
+  outline: 2px solid var(--ithibati-accent);
+  outline-offset: 1px;
+  border-color: var(--ithibati-accent);
+}
+
+:where(.ithibati-input[readonly]) {
+  background: var(--ithibati-surface);
+}
+
+/* Buttons */
+
+:where(.ithibati-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ithibati-on-accent);
+  background: var(--ithibati-accent);
+  border: 1px solid var(--ithibati-accent);
+  border-radius: var(--ithibati-radius);
+  cursor: pointer;
+}
+
+:where(.ithibati-button:hover) {
+  filter: brightness(1.08);
+}
+
+:where(.ithibati-button:focus-visible) {
+  outline: 2px solid var(--ithibati-accent);
+  outline-offset: 2px;
+}
+
+:where(.ithibati-secondary) {
+  color: var(--ithibati-text);
+  background: transparent;
+  border-color: var(--ithibati-border);
+}
+
+:where(.ithibati-danger) {
+  padding: 0;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--ithibati-danger);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* A button that fills the column, as on the sign-in page. Buttons in forms keep their width. */
+:where(.ithibati-block) {
+  width: 100%;
+}
+
+:where(.ithibati form) > :where(.ithibati-button) {
+  align-self: flex-start;
+}
+
+:where(.ithibati form) > :where(.ithibati-block) {
+  align-self: stretch;
+}
+
+/* Boxes and lists */
+
+:where(.ithibati-notice) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: var(--ithibati-surface);
+  border: 1px solid var(--ithibati-border);
+  border-radius: var(--ithibati-radius);
+}
+
+:where(.ithibati-break) {
+  overflow-wrap: anywhere;
+}
+
+:where(.ithibati-codes) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding: 1rem;
+  font-family: var(--ithibati-mono);
+  list-style: none;
+  background: var(--ithibati-surface);
+  border: 1px solid var(--ithibati-border);
+  border-radius: var(--ithibati-radius);
+}
+
+:where(.ithibati-list) {
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--ithibati-border);
+}
+
+:where(.ithibati-list > li) {
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--ithibati-border);
+}
+
+:where(.ithibati-row) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+/* A form inside a row lays out in the row, not as a column. */
+:where(.ithibati-row) > :where(form),
+:where(.ithibati form.ithibati-row) {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+:where(.ithibati-grow) {
+  flex: 1;
+  min-width: 0;
+}
+
+:where(.ithibati-meta) {
+  font-size: 0.8125rem;
+  color: var(--ithibati-muted);
+}
+
+/* Visible to screen readers only, such as the label of a rename field. */
+:where(.ithibati-sr-only) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -9,40 +9,39 @@
 {% block title %}{% translate "Email address" %}{% endblock %}
 
 {% block content %}
-    <div class="mx-auto max-w-sm p-6">
-        <h1 class="text-title font-semibold">{% translate "Email address" %}</h1>
+    {% include "ithibati/_assets.html" %}
+    <div class="ithibati">
+        <h1 class="ithibati-title">{% translate "Email address" %}</h1>
         {# Present in every state: it keeps the token through a sign-in and forgets it after a result. #}
-        <div data-address-link {% if changed or error %}data-done{% endif %}>
+        <div class="ithibati-stack" data-address-link {% if changed or error %}data-done{% endif %}>
             {% if changed %}
-                <p id="address-changed" role="status" class="mt-4">
+                <p id="address-changed" role="status">
                     {% blocktranslate %}Your account is identified by {{ changed }} now.{% endblocktranslate %}
                     {% if not told %}
                         {% translate "The old address could not be told." %}
                     {% endif %}
                 </p>
             {% elif error %}
-                <p role="alert" class="mt-4 text-danger">{{ error }}</p>
+                <p role="alert" class="ithibati-error">{{ error }}</p>
             {% elif pending %}
-                <form id="address-confirm" method="post" class="mt-4">
+                <form id="address-confirm" method="post">
                     {% csrf_token %}
                     <input type="hidden" name="token">
                     <p>
                         {% blocktranslate with address=pending.address %}Identify your account by {{ address }} from now on?{% endblocktranslate %}
                     </p>
-                    <button class="mt-4 w-full rounded-control bg-accent px-4 py-2 font-medium text-on-accent">
-                        {% translate "Change the address" %}
-                    </button>
+                    <button class="ithibati-button ithibati-block">{% translate "Change the address" %}</button>
                 </form>
             {% elif user.is_authenticated %}
-                <p role="alert" class="mt-4 text-danger">
+                <p role="alert" class="ithibati-error">
                     {% translate "This link is no longer valid. It may have expired or been replaced." %}
                 </p>
             {% else %}
-                <div id="address-sign-in" class="mt-4">
+                <div id="address-sign-in" class="ithibati-stack">
                     <p>{% translate "Sign in with the account that asked for the new address." %}</p>
                     <a href="{% url 'ithibati:login' %}?next={{ request.path|urlencode }}"
-                       class="mt-4 inline-block font-semibold text-link">{% translate "Sign in" %}</a>
-                    <p class="mt-3 text-label text-muted">{% translate "This tab keeps the link meanwhile." %}</p>
+                       class="ithibati-link">{% translate "Sign in" %}</a>
+                    <p class="ithibati-hint">{% translate "This tab keeps the link meanwhile." %}</p>
                 </div>
             {% endif %}
         </div>

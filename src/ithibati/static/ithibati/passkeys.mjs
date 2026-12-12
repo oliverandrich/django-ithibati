@@ -20,6 +20,9 @@ const browser = () => ({
   location: window.location,
 });
 
+// Errors of an autofill attempt that report no failure of the person's sign-in.
+const REFUSALS = new Set(["NotAllowedError", "NotSupportedError"]);
+
 // One sign-in attempt. mediation is "conditional" for autofill and "optional" for the button.
 export async function signIn(element, mediation, signal, deps = browser()) {
   const { dataset } = element;
@@ -30,8 +33,10 @@ export async function signIn(element, mediation, signal, deps = browser()) {
   try {
     credential = await deps.credentials.get({ publicKey, mediation, signal });
   } catch (error) {
-    // A new attempt aborts the pending one; that is not a failure.
-    if (error.name !== "AbortError") message.textContent = dataset.failed;
+    // A new attempt aborts the pending one; that is not a failure. Neither is an autofill
+    // attempt the browser refuses before the person picked anything, or cannot offer at all.
+    const unasked = mediation === "conditional" && REFUSALS.has(error.name);
+    if (error.name !== "AbortError" && !unasked) message.textContent = dataset.failed;
     return;
   }
   const result = await postJson(deps.fetch, dataset, dataset.verifyUrl, {
@@ -44,6 +49,15 @@ export async function signIn(element, mediation, signal, deps = browser()) {
 
 const pending = new WeakMap(); // element → AbortController of its open request
 
+// Elements already mounted. A project may mount them too, so every mount checks here first.
+const mounted = new WeakSet();
+
+function firstMount(element) {
+  if (mounted.has(element)) return false;
+  mounted.add(element);
+  return true;
+}
+
 function start(element, mediation) {
   pending.get(element)?.abort();
   const controller = new AbortController();
@@ -53,6 +67,7 @@ function start(element, mediation) {
 
 // Offers passkeys in the username field's autofill and on the button.
 export async function mountSignIn(element) {
+  if (!firstMount(element)) return;
   element.querySelector("[data-passkey-button]").addEventListener("click", () => {
     start(element, "optional");
   });
@@ -128,6 +143,7 @@ export async function prefill(element, token, deps = browser()) {
 }
 
 export function mountRegister(element) {
+  if (!firstMount(element)) return;
   const token = takeToken();
   // A failed lookup leaves the field open; the server still refuses another address.
   prefill(element, token).catch(() => {});
@@ -176,5 +192,6 @@ export function addressLink(element, win = window) {
 }
 
 export function mountAddPasskey(element) {
+  if (!firstMount(element)) return;
   element.querySelector("[data-passkey-button]").addEventListener("click", () => addPasskey(element));
 }

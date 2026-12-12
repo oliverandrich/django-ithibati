@@ -1,4 +1,4 @@
-"""What an installed package holds: the browser module and a current, complete German catalogue.
+"""What an installed package holds: stylesheet, scripts and a current, complete German catalogue.
 
 tox installs the wheel, so these tests fail there when the build leaves a file out.
 """
@@ -27,9 +27,11 @@ def texts(compiled: Path) -> dict:
 
 
 class PackageTest(SimpleTestCase):
-    def test_the_package_serves_its_browser_module(self):
-        found = finders.find("ithibati/passkeys.mjs")
-        self.assertEqual(found, str(PACKAGE / "static" / "ithibati" / "passkeys.mjs"))
+    def test_the_package_serves_its_stylesheet_and_scripts(self):
+        for name in ("ithibati.css", "ithibati.mjs", "passkeys.mjs"):
+            with self.subTest(name=name):
+                found = finders.find(f"ithibati/{name}")
+                self.assertEqual(found, str(PACKAGE / "static" / "ithibati" / name))
 
     def test_pages_speak_german(self):
         with translation.override("de"):

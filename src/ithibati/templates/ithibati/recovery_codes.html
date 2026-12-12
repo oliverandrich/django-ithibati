@@ -5,20 +5,19 @@
 {% block title %}{% translate "Recovery codes" %}{% endblock %}
 
 {% block content %}
-    <div class="mx-auto max-w-prose p-6">
+    {% include "ithibati/_assets.html" %}
+    <div class="ithibati ithibati-wide">
         {% if recovery_codes %}
             {% include "ithibati/_new_codes.html" %}
         {% else %}
-            <h1 class="text-title font-semibold">{% translate "Recovery codes" %}</h1>
-            <p class="mt-2">
+            <h1 class="ithibati-title">{% translate "Recovery codes" %}</h1>
+            <p>
                 {% blocktranslate count remaining=remaining %}You have {{ remaining }} unused code.{% plural %}You have {{ remaining }} unused codes.{% endblocktranslate %}
             </p>
-            <form method="post" class="mt-6">
+            <form method="post">
                 {% csrf_token %}
-                <button class="rounded-control bg-accent px-4 py-2 font-medium text-on-accent">
-                    {% translate "Create new codes" %}
-                </button>
-                <p class="mt-2 text-label text-muted">{% translate "The old codes stop working." %}</p>
+                <button class="ithibati-button">{% translate "Create new codes" %}</button>
+                <p class="ithibati-hint">{% translate "The old codes stop working." %}</p>
             </form>
         {% endif %}
     </div>

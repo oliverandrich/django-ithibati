@@ -25,7 +25,10 @@ src/ithibati/
 ├── fields.py        # IdentifierField and IdentifierValidator for the user model's USERNAME_FIELD
 ├── templatetags/    # {% csrf_attributes %} for passkeys.mjs
 ├── testing.py       # SoftAuthenticator, enrol(), sign_in_confirmed(), identifier() for a project's tests
-├── static/ithibati/passkeys.mjs   # the browser half of the ceremonies
+├── static/ithibati/
+│   ├── ithibati.css  # the pages' look: custom properties, light-dark(), rules in :where()
+│   ├── ithibati.mjs  # the entry the templates load; a MutationObserver mounts and unmounts passkeys.mjs
+│   └── passkeys.mjs  # the browser half of the ceremonies
 └── management/commands/claim.py   # an invitation for the first account
 ```
 
@@ -41,6 +44,15 @@ src/ithibati/
   It sends the header and token that `{% csrf_attributes %}` renders onto its element.
   The tag follows `CSRF_HEADER_NAME` and works with `CSRF_USE_SESSIONS`.
 - Templates load their tag libraries; a project need not add builtins.
+- Page templates use only `ithibati-*` classes that `ithibati.css` defines; `tests/test_templates.py` checks it.
+  Each page includes `ithibati/_assets.html`, which loads the stylesheet and `ithibati.mjs`.
+- `ithibati.css` changes no colour scheme itself. `light-dark()` follows the project's `color-scheme`.
+  The defaults sit on `:where(:root)`, so a project's `:root` or `.ithibati` overrides them.
+- `ithibati.mjs` follows the DOM, not a library's events: htmx 4 fires no `htmx:load`.
+  An element that leaves the page unmounts, which aborts a pending autofill request.
+- The mount functions of `passkeys.mjs` mount each element once, so a project may also mount them.
+- An autofill attempt (conditional mediation) shows no message for `NotAllowedError` or `NotSupportedError`.
+  Other errors, and every error after a pressed button, show one.
 - `checks._default_backend()` picks the mail backend as Django does.
   It reads `MAILERS` when a project sets it, else `EMAIL_BACKEND`.
 

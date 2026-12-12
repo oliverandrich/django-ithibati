@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import {
   addPasskey,
+  mountAddPasskey,
   addressLink,
   mountSignIn,
   prefill,
@@ -83,6 +84,17 @@ test("an aborted request ends quietly", async () => {
   await signIn(target, "conditional", new AbortController().signal, deps);
   assert.equal(requests.length, 1, "no verification after an abort");
   assert.equal(target.message.textContent, "");
+});
+
+test("an autofill attempt the browser refuses shows nothing, since nobody asked for it", async () => {
+  // NotSupportedError: a browser without an authenticator for discoverable credentials.
+  for (const name of ["NotAllowedError", "NotSupportedError"]) {
+    const refused = Object.assign(new Error("no"), { name });
+    const { deps } = environment({ get: async () => Promise.reject(refused) });
+    const target = element();
+    await signIn(target, "conditional", new AbortController().signal, deps);
+    assert.equal(target.message.textContent, "", name);
+  }
 });
 
 test("a cancelled ceremony asks to try again", async () => {
@@ -381,4 +393,21 @@ test("every ceremony sends the element's CSRF header and token", async () => {
   for (const sent of headers) {
     assert.deepEqual(sent, { "Content-Type": "application/json", "X-PROJECT-CSRF": "token-1" });
   }
+});
+
+test("other failures of an autofill attempt still show the message", async () => {
+  const mismatch = Object.assign(new Error("no"), { name: "SecurityError" });
+  const { deps } = environment({ get: async () => Promise.reject(mismatch) });
+  const target = element();
+  await signIn(target, "conditional", new AbortController().signal, deps);
+  assert.equal(target.message.textContent, "failed");
+});
+
+test("mounting twice adds one listener, so a project may mount the elements itself", () => {
+  const listeners = [];
+  const button = { addEventListener: (type, listener) => listeners.push(type) };
+  const target = { querySelector: () => button, dataset: {} };
+  mountAddPasskey(target);
+  mountAddPasskey(target);
+  assert.deepEqual(listeners, ["click"]);
 });

@@ -5,27 +5,28 @@
 {% block title %}{% translate "Passkeys" %}{% endblock %}
 
 {% block content %}
-    <div class="mx-auto max-w-prose p-6">
-        <h1 class="text-title font-semibold">{% translate "Passkeys" %}</h1>
-        {% if error %}<p class="mt-4 text-label text-danger" role="alert">{{ error }}</p>{% endif %}
-        <ul class="mt-4 divide-y divide-line">
+    {% include "ithibati/_assets.html" %}
+    <div class="ithibati ithibati-wide">
+        <h1 class="ithibati-title">{% translate "Passkeys" %}</h1>
+        {% if error %}<p class="ithibati-error" role="alert">{{ error }}</p>{% endif %}
+        <ul class="ithibati-list">
             {% for passkey in passkeys %}
-                <li class="py-3">
+                <li class="ithibati-stack">
                     <form method="post"
                           action="{% url 'ithibati:rename_passkey' passkey.pk %}"
-                          class="flex gap-2">
+                          class="ithibati-row">
                         {% csrf_token %}
-                        <label class="sr-only" for="label-{{ passkey.pk }}">{% translate "Name" %}</label>
+                        <label class="ithibati-sr-only" for="label-{{ passkey.pk }}">{% translate "Name" %}</label>
                         <input id="label-{{ passkey.pk }}"
                                name="label"
                                value="{{ passkey.label }}"
                                placeholder="{{ passkey }}"
                                maxlength="100"
-                               class="min-w-0 flex-1 rounded-control border border-edge bg-surface px-3 py-1.5">
-                        <button class="rounded-control border border-edge px-3 py-1.5 text-label">{% translate "Rename" %}</button>
+                               class="ithibati-input ithibati-grow">
+                        <button class="ithibati-button ithibati-secondary">{% translate "Rename" %}</button>
                     </form>
-                    <div class="mt-1 flex items-center justify-between text-meta text-muted">
-                        <span>
+                    <div class="ithibati-row">
+                        <span class="ithibati-meta">
                             {% blocktranslate with created=passkey.created_at|date:"SHORT_DATE_FORMAT" %}Added {{ created }}{% endblocktranslate %}
                             {% if passkey.last_used_at %}
                                 · {% blocktranslate with used=passkey.last_used_at|date:"SHORT_DATE_FORMAT" %}last used {{ used }}{% endblocktranslate %}
@@ -33,32 +34,30 @@
                         </span>
                         <form method="post" action="{% url 'ithibati:delete_passkey' passkey.pk %}">
                             {% csrf_token %}
-                            <button class="text-label text-danger">{% translate "Delete" %}</button>
+                            <button class="ithibati-danger">{% translate "Delete" %}</button>
                         </form>
                     </div>
                 </li>
             {% endfor %}
         </ul>
-        <div class="mt-6"
+        <div class="ithibati-stack"
              data-passkey-add
              {% csrf_attributes %}
              data-options-url="{% url 'ithibati:add_passkey_options' %}"
              data-verify-url="{% url 'ithibati:add_passkey' %}"
              data-refused="{% translate 'This passkey was not accepted.' %}"
              data-failed="{% translate 'Creating the passkey did not work. Please try again.' %}">
-            <button type="button"
-                    data-passkey-button
-                    class="rounded-control bg-accent px-4 py-2 font-medium text-on-accent">
-                {% translate "Add a passkey" %}
-            </button>
-            <p class="mt-3 text-label text-danger" data-passkey-message role="status"></p>
+            <div>
+                <button type="button" data-passkey-button class="ithibati-button">{% translate "Add a passkey" %}</button>
+            </div>
+            <p class="ithibati-error" data-passkey-message role="status"></p>
         </div>
-        <h2 class="mt-10 font-semibold">{% translate "Sessions" %}</h2>
+        <h2 class="ithibati-heading">{% translate "Sessions" %}</h2>
         {# Not boosted: it ends this session too, which changes the whole page. #}
-        <form method="post" action="{% url 'ithibati:end_sessions' %}" hx-boost="false" class="mt-2">
+        <form method="post" action="{% url 'ithibati:end_sessions' %}" hx-boost="false">
             {% csrf_token %}
-            <button class="rounded-control border border-edge px-4 py-2">{% translate "Sign out on all devices" %}</button>
-            <p class="mt-2 text-label text-muted">{% translate "Every browser signed in to this account has to sign in again." %}</p>
+            <button class="ithibati-button ithibati-secondary">{% translate "Sign out on all devices" %}</button>
+            <p class="ithibati-hint">{% translate "Every browser signed in to this account has to sign in again." %}</p>
         </form>
     </div>
 {% endblock content %}
