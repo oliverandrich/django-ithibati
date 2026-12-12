@@ -35,8 +35,7 @@
         <section class="ithibati-stack" data-registered hidden>
             <h1 class="ithibati-title">{% translate "Save your recovery codes" %}</h1>
             <p>{% translate "Each code signs you in once without a passkey. They are shown only now." %}</p>
-            <ol class="ithibati-codes" data-recovery-codes>
-            </ol>
+            {% include "ithibati/_codes.html" with fill=True %}
             {# A full page load: the account is now signed in, which changes the whole page. #}
             <a class="ithibati-link" data-continue hx-boost="false" href="/">{% translate "Continue" %}</a>
         </section>

@@ -37,6 +37,7 @@ test("an element that left the page unmounts once", () => {
 test("every element of the templates has a mount", () => {
   assert.deepEqual(Object.keys(MOUNTS).sort(), [
     "[data-address-link]",
+    "[data-copy-codes]",
     "[data-passkey-add]",
     "[data-passkey-register]",
     "[data-passkey-sign-in]",

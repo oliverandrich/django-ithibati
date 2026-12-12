@@ -1,5 +1,6 @@
 // The entry the templates load: it mounts passkeys.mjs on the elements of ithibati's pages.
 // A project with its own templates may import passkeys.mjs and mount the elements itself.
+import { mountCopyCodes } from "./codes.mjs";
 import { addressLink, mountAddPasskey, mountRegister, mountSignIn, unmountSignIn } from "./passkeys.mjs";
 
 // selector → [mount, unmount]; unmount runs once the element has left the page.
@@ -8,6 +9,7 @@ export const MOUNTS = {
   "[data-passkey-register]": [mountRegister],
   "[data-passkey-add]": [mountAddPasskey],
   "[data-address-link]": [(element) => addressLink(element)],
+  "[data-copy-codes]": [(element) => mountCopyCodes(element)],
 };
 
 const live = new Map(); // element → its unmount, if any

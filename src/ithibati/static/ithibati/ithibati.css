@@ -178,11 +178,11 @@
   width: 100%;
 }
 
-:where(.ithibati form) > :where(.ithibati-button) {
+:where(.ithibati form, .ithibati-stack) > :where(.ithibati-button) {
   align-self: flex-start;
 }
 
-:where(.ithibati form) > :where(.ithibati-block) {
+:where(.ithibati form, .ithibati-stack) > :where(.ithibati-block) {
   align-self: stretch;
 }
 

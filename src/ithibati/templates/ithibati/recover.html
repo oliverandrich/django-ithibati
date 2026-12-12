@@ -12,9 +12,7 @@
             <p>
                 {% translate "That was your last code. Each new code signs you in once; they are shown only now." %}
             </p>
-            <ol class="ithibati-codes">
-                {% for code in recovery_codes %}<li>{{ code }}</li>{% endfor %}
-            </ol>
+            {% include "ithibati/_codes.html" %}
             {# A full page load: the account is now signed in, which changes the whole page. #}
             <a class="ithibati-link" hx-boost="false" href="{{ continue_url }}">{% translate "Continue" %}</a>
         {% else %}

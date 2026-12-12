@@ -28,7 +28,7 @@ def texts(compiled: Path) -> dict:
 
 class PackageTest(SimpleTestCase):
     def test_the_package_serves_its_stylesheet_and_scripts(self):
-        for name in ("ithibati.css", "ithibati.mjs", "passkeys.mjs"):
+        for name in ("codes.mjs", "ithibati.css", "ithibati.mjs", "passkeys.mjs"):
             with self.subTest(name=name):
                 found = finders.find(f"ithibati/{name}")
                 self.assertEqual(found, str(PACKAGE / "static" / "ithibati" / name))

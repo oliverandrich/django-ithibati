@@ -9,7 +9,7 @@ device and join through invitations. Every password is unusable.
 
 - Sign-in with passkeys, offered in the browser's autofill and on a button.
 - Registration through invitations: open links, or links mailed to an address.
-- Single-use recovery codes, refilled when the last one is spent.
+- Single-use recovery codes with a copy button, refilled when the last one is spent.
 - Passkey management: add, rename and delete; the last passkey stays.
 - `confirmation_required`: sensitive views ask for a fresh passkey confirmation.
 - An admin site that signs staff in with a passkey and asks for a confirmation.
