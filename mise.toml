@@ -43,6 +43,13 @@ run = [
   "node --test src/ithibati/static/ithibati/",
 ]
 
+[tasks."test-browser"]
+description = "Run the browser tests in Chromium"
+run = [
+  "uv run python -m playwright install chromium",
+  "uv run pytest -m browser",
+]
+
 [tasks."test-postgres"]
 description = "Run pytest against PostgreSQL over the local socket"
 env = { PYTHONDEVMODE = "1", DATABASE = "postgres" }

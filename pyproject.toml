@@ -38,6 +38,7 @@ Changelog = "https://github.com/oliverandrich/django-ithibati/blob/main/CHANGELO
 dev = [
     "django-types>=0.24.0",
     "model-bakery>=1.20",
+    "playwright>=1.65",
     "psycopg[binary]>=3.2",
     "pytest-cov>=5.0.0",
     "pytest-django>=4.14.0",
@@ -119,6 +120,9 @@ testpaths = ["tests"]
 timeout = 60
 # test_checks sets EMAIL_BACKEND on purpose: Django 6.1 still reads it without MAILERS.
 filterwarnings = ["ignore:The EMAIL_BACKEND setting is deprecated"]
+# The browser tests need Chromium; `mise run test-browser` runs them.
+addopts = ["-m", "not browser"]
+markers = ["browser: runs in Chromium through Playwright"]
 
 # Coverage
 [tool.coverage.run]

@@ -76,6 +76,11 @@ Types come from django-types; ty runs without a Django plugin.
 The suite runs on SQLite in memory; `DATABASE=postgres` selects PostgreSQL.
 The concurrent recovery test needs row locks and runs on PostgreSQL only.
 `passkeys.test.mjs` runs in node's own test runner, without npm packages.
+Browser tests carry the marker `browser`; `mise run test` leaves them out, `mise run test-browser` runs them.
+They subclass `tests.browser.BrowserTestCase`: Chromium through Playwright, with a virtual authenticator.
+`holds_passkey_of(user)` puts a passkey from `ithibati.testing.enrol` into that authenticator.
+The home page at `/` names the signed-in account; `signed_in_as()` reads it.
+Set `ITHIBATI` inside a test or `setUp`, not as a decorator: the class sets `ORIGIN` to the live server.
 pytest imports the installed package, not `src/`: editable after `uv sync`, the built wheel under tox.
 `tests/test_package.py` therefore fails when the wheel lacks `passkeys.mjs` or `django.mo`.
 The compiled catalogue is tracked; the test compares it with `django.po` and the code's texts.

@@ -13,6 +13,7 @@ mise trust
 mise run bootstrap      # install dependencies into .venv
 mise run test           # pytest with coverage on SQLite, then the JavaScript tests in node
 mise run test-postgres  # pytest against PostgreSQL
+mise run test-browser   # install Chromium, then the browser tests
 mise run test-all       # the Python and Django matrix via tox
 mise run lint           # pre-commit, including ty and Ruff
 mise run check          # ruff and ty alone, on tracked and untracked files
