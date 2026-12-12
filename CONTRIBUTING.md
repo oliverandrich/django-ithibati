@@ -32,3 +32,9 @@ CREATEDB privilege. Set `POSTGRES_HOST`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `
 - Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages.
 - After adding or changing a text, run `mise run messages` and translate the new entries.
 - Add a line to the `## Unreleased` section of `CHANGELOG.md` for every user-visible change.
+
+## Releases
+
+Rename `## Unreleased` in `CHANGELOG.md` to the version and date, commit, and push a tag such as
+`v0.1.0`. The release workflow runs the test workflow, publishes to TestPyPI, then PyPI, and
+creates a signed GitHub release with that changelog section.
