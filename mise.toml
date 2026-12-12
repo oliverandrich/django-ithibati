@@ -43,6 +43,19 @@ run = [
   "node --test src/ithibati/static/ithibati/",
 ]
 
+[tasks.demo]
+description = "Serve the demo project on localhost; DEMO_IDENTIFIER=email shows the address mode"
+run = [
+  "uv run python demo/manage.py migrate --verbosity 0",
+  "uv run python demo/manage.py claim 2>/dev/null || true",
+  # localhost, not 127.0.0.1: passkeys are bound to the host name.
+  "uv run python demo/manage.py runserver localhost:${DEMO_PORT:-8000}",
+]
+
+[tasks.demo-claim]
+description = "Print a claim link for the demo's first account"
+run = "uv run python demo/manage.py claim"
+
 [tasks."test-browser"]
 description = "Run the browser tests in Chromium"
 run = [

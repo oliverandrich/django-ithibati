@@ -1,0 +1,61 @@
+/* The demo's frame around ithibati's pages; it reads ithibati's custom properties. */
+body {
+  margin: 0;
+  font-family: var(--ithibati-font);
+  color: var(--ithibati-text);
+  background: var(--ithibati-background);
+}
+
+.demo-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding: 0.75rem 1.5rem;
+  border-bottom: 1px solid var(--ithibati-border);
+  background: var(--ithibati-surface);
+}
+
+.demo-brand {
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+}
+
+.demo-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  font-size: 0.875rem;
+}
+
+.demo-nav a,
+.demo-nav button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ithibati-accent);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.demo-nav a:hover,
+.demo-nav button:hover {
+  text-decoration: underline;
+}
+
+.demo-nav form {
+  display: contents;
+}
+
+.demo-main {
+  padding: 3rem 1.5rem;
+}
+
+/* ithibati styles buttons; the demo's start page uses the class on a link. */
+a.ithibati-button {
+  text-decoration: none;
+}

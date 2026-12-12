@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+    <div class="ithibati ithibati-wide">
+        <h1 class="ithibati-title">ithibati demo</h1>
+        {% if user.is_authenticated %}
+            <p>
+                Signed in as <strong>{{ user.get_username }}</strong>{% if user.is_superuser %}, an administrator{% endif %}.
+            </p>
+            <p class="ithibati-muted">
+                The links above lead to every page of ithibati. Invite a second account and open its link in another browser profile.
+            </p>
+        {% else %}
+            <p>Passkey-only accounts for Django. These pages are ithibati's own templates.</p>
+            <p class="ithibati-muted">
+                <code>mise run demo</code> printed a claim link for the first account. Without an account, run <code>mise run demo-claim</code>.
+            </p>
+            <p>
+                <a class="ithibati-button" href="{% url 'ithibati:login' %}">Sign in</a>
+            </p>
+        {% endif %}
+    </div>
+{% endblock content %}
