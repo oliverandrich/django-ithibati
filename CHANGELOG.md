@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (2026-12-13)
 
 - `ithibati.E001` is a deploy check, like Django's `mail.E001`.
   It stopped every test run of a project whose accounts are named by address.
