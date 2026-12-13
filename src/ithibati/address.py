@@ -1,4 +1,4 @@
-"""Changes the address that identifies an account, when ITHIBATI["IDENTIFIER"] is "email".
+"""Changes the address that identifies an account, when USERNAME_FIELD is an EmailField.
 
 A request mails a link to the new address and stores the request beside the account. Only a
 confirmation by the same account writes the address, so the old one holds until then. Sign-in

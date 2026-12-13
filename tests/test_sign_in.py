@@ -2,19 +2,18 @@ import json
 from datetime import timedelta
 from unittest import mock
 
-from django.conf import settings
-from django.contrib.auth import SESSION_KEY, get_user_model
+from django.contrib.auth import SESSION_KEY
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
-from model_bakery import baker
 
+from tests.accounts import account, addressed
 from tests.test_backend import enrol
 
 
 class SignInTest(TestCase):
     def setUp(self):
-        self.user = baker.make(get_user_model())
+        self.user = account()
         self.authenticator = enrol(self.user)
 
     def options(self) -> dict:
@@ -35,8 +34,7 @@ class SignInTest(TestCase):
         self.assertContains(page, "data-passkey-sign-in")
 
     def test_addressed_accounts_sign_in_with_an_address_field(self):
-        addressed = {**settings.ITHIBATI, "IDENTIFIER": "email"}
-        with self.settings(ITHIBATI=addressed):
+        with addressed():
             for name in ("ithibati:login", "ithibati:invite"):
                 with self.subTest(page=name):
                     page = self.client.get(reverse(name))

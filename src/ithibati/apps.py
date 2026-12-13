@@ -9,9 +9,11 @@ class IthibatiConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
 
     def ready(self) -> None:
-        from ithibati.checks import check_mail  # noqa: PLC0415
+        from ithibati.checks import check_identifiers, check_mail  # noqa: PLC0415
 
         checks.register(check_mail)
+        # Tagged database: Django passes the databases to commands that use them, such as migrate.
+        checks.register(check_identifiers, checks.Tags.database)
 
 
 class AdminConfig(admin_apps.AdminConfig):

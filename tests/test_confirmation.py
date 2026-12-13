@@ -9,11 +9,11 @@ from django.http import HttpResponse
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import timezone
-from model_bakery import baker
 
 from ithibati import confirmation
 from ithibati.models import RecoveryCode
 from ithibati.testing import sign_in_confirmed
+from tests.accounts import account
 from tests.test_backend import enrol
 
 User = get_user_model()
@@ -21,7 +21,7 @@ User = get_user_model()
 
 class ConfirmationTest(TestCase):
     def setUp(self):
-        self.user = baker.make(User)
+        self.user = account()
         self.authenticator = enrol(self.user)
         self.client.force_login(self.user)
 
@@ -55,7 +55,7 @@ class ConfirmationTest(TestCase):
         self.assertTrue(self.is_recent())
 
     def test_another_account_s_passkey_does_not_confirm(self):
-        other = enrol(baker.make(User))
+        other = enrol(account())
         response = self.confirm_with(other)
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json(), {"error": "account_mismatch"})
@@ -74,7 +74,7 @@ class ConfirmationTest(TestCase):
         self.assertTrue(self.is_recent())
 
     def test_another_account_s_code_neither_confirms_nor_gets_spent(self):
-        stranger = baker.make(User)
+        stranger = account()
         code = RecoveryCode.replace_for(stranger)[0]
         response = self.client.post(reverse("ithibati:confirm"), {"code": code})
         self.assertEqual(response.status_code, 200)
@@ -84,7 +84,7 @@ class ConfirmationTest(TestCase):
 
 class RecoveryCodesPageTest(TestCase):
     def setUp(self):
-        self.user = baker.make(User)
+        self.user = account()
         self.old = RecoveryCode.replace_for(self.user)
         self.client.force_login(self.user)
 
@@ -117,7 +117,7 @@ class RecoveryCodesPageTest(TestCase):
 class ConfirmationRequiredTest(TestCase):
     def setUp(self):
         self.view = confirmation.confirmation_required(lambda request: HttpResponse("done"))
-        self.user = baker.make(User)
+        self.user = account()
 
     def call(self, *, user, confirmed_at=None):
         request = RequestFactory().get("/account/passkeys/?tab=1")

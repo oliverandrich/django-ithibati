@@ -9,6 +9,7 @@ from django.utils import timezone
 from model_bakery import baker
 
 from ithibati.models import Invitation, digest
+from tests.accounts import account
 
 User = get_user_model()
 
@@ -26,7 +27,7 @@ class IssueTest(TestCase):
 
 class InvitationPageTest(TestCase):
     def setUp(self):
-        self.user = baker.make(User)
+        self.user = account()
         self.client.force_login(self.user)
 
     def invite(self, note="For Ada"):
@@ -91,7 +92,7 @@ class InvitationPageTest(TestCase):
 
 class WithdrawTest(TestCase):
     def setUp(self):
-        self.user = baker.make(User)
+        self.user = account()
         self.client.force_login(self.user)
 
     def withdraw(self, invitation):
@@ -141,7 +142,7 @@ class ClaimCommandTest(TestCase):
         self.assertEqual(Invitation.objects.all().usable().count(), 1)
 
     def test_an_instance_with_an_account_is_refused(self):
-        baker.make(User)
+        account()
         with self.assertRaises(CommandError):
             self.claim()
         self.assertFalse(Invitation.objects.exists())

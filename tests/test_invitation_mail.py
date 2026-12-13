@@ -4,21 +4,20 @@ from unittest import mock
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import mail
-from django.test import TestCase, override_settings
+from django.test import TestCase
 from django.urls import reverse
 from model_bakery import baker
 
 from ithibati.models import Invitation
+from tests.accounts import AddressedTests, account, addressed
 from tests.test_registration import invitation, post_json
 
 User = get_user_model()
-ADDRESSED = {**settings.ITHIBATI, "IDENTIFIER": "email"}
 
 
-@override_settings(ITHIBATI=ADDRESSED)
-class AddressedInvitationTest(TestCase):
+class AddressedInvitationTest(AddressedTests, TestCase):
     def setUp(self):
-        self.user = baker.make(User)
+        self.user = account()
         self.client.force_login(self.user)
 
     def invite(self, identifier="Ada@Example.org", note=""):
@@ -58,16 +57,18 @@ class AddressedInvitationTest(TestCase):
         self.assertEqual(Invitation.objects.count(), 2)
 
     def test_plain_text_parts_are_not_html_escaped(self):
-        with self.settings(ITHIBATI={**ADDRESSED, "RP_NAME": "Tom & Jerry"}):
+        with self.settings(ITHIBATI={**settings.ITHIBATI, "RP_NAME": "Tom & Jerry"}):
             self.invite()
         self.assertEqual(mail.outbox[0].subject, "Your invitation to Tom & Jerry")
 
     def test_an_address_is_required_and_checked_like_an_account(self):
-        baker.make(User, username="taken@example.org")
+        account(email="taken@example.org")
         baker.make(Invitation, identifier="asked@example.org", expires_at="2999-01-01T00:00Z")
         for identifier, error in (
             ("", "This field is required."),
-            ("not an address", "Enter an address such as grace@example.org."),
+            ("not an address", "Enter a valid email address."),
+            # A quoted local part may hide another domain; Django's validate_email accepts it.
+            ('"eve@other.example"@example.org', "Enter a valid email address."),
             ("taken@example.org", "This account exists already."),
             ("Asked@example.org", "An open invitation names this address already."),
         ):
@@ -94,7 +95,7 @@ class AddressedInvitationTest(TestCase):
 
 class NamedInvitationTest(TestCase):
     def test_a_named_invitation_sends_nothing_and_asks_for_no_address(self):
-        self.client.force_login(baker.make(User))
+        self.client.force_login(account())
         page = self.client.get(reverse("ithibati:invitations"))
         self.assertNotContains(page, 'name="identifier"')
         self.client.post(reverse("ithibati:invitations"), {"note": "For Ada"})
@@ -114,7 +115,7 @@ class BoundRegistrationTest(TestCase):
             self.post("ithibati:invitation_identifier", {"token": "nope"}).status_code, 400
         )
 
-    @override_settings(ITHIBATI=ADDRESSED)
+    @addressed()
     def test_another_address_is_refused(self):
         invitation(identifier="ada@example.org")
         answer = self.post(

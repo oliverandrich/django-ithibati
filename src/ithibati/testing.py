@@ -7,7 +7,6 @@ key and answers create() with "none" attestation and get() with a signed asserti
 import hashlib
 import json
 import os
-import secrets
 import struct
 
 import cbor2
@@ -122,12 +121,3 @@ def sign_in_confirmed(client, user) -> None:
     session = client.session
     session[confirmation.KEY] = {"user": user.pk, "at": timezone.now().timestamp()}
     session.save()
-
-
-def identifier() -> str:
-    """A random username or address, as ITHIBATI["IDENTIFIER"] says, for model_bakery.
-
-    Name it for ithibati.fields.IdentifierField in BAKER_CUSTOM_FIELDS_GEN.
-    """
-    name = secrets.token_hex(8)
-    return f"{name}@example.org" if conf.identifier() == "email" else name

@@ -65,9 +65,10 @@ ITHIBATI = {
     # Passkeys are bound to this host. localhost is a secure context without TLS.
     "ORIGIN": f"http://localhost:{PORT}",
     "RP_NAME": "ithibati demo",
-    # DEMO_IDENTIFIER=email shows the address mode: mailed invitations and address changes.
-    "IDENTIFIER": os.environ.get("DEMO_IDENTIFIER", "username"),
 }
+# DEMO_IDENTIFIER=email names accounts by their address: mailed invitations and address
+# changes. demo.User reads it at setup; a database keeps the mode it started with.
+DEMO_IDENTIFIER = os.environ.get("DEMO_IDENTIFIER", "username")
 LOGIN_URL = "ithibati:login"
 LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "home"

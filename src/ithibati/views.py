@@ -34,10 +34,10 @@ from webauthn.helpers.structs import (
 from ithibati import address, conf, mail
 from ithibati.confirmation import confirm, confirm_url, confirmation_required, is_recent
 from ithibati.forms import (
-    AccountForm,
     InvitationForm,
     PasskeyLabelForm,
     RecoveryForm,
+    account_form,
     identifier_errors,
 )
 from ithibati.models import AddressRequest, Invitation, Passkey, RecoveryCode
@@ -223,7 +223,7 @@ def registration(request: HttpRequest) -> JsonResponse:
             )
             if invitation is None:
                 return _refused("invitation_unknown")
-            form = AccountForm({get_user_model().USERNAME_FIELD: pending["username"]})
+            form = account_form(pending["username"])
             if not form.is_valid():
                 return _refused("username_invalid")
             user = form.save(commit=False)

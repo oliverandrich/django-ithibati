@@ -6,20 +6,29 @@ from django.utils.translation import gettext_lazy as _
 
 from ithibati import conf
 from ithibati.models import Invitation, Passkey
+from ithibati.validators import AddressValidator
 
 
-class AccountForm(forms.ModelForm):
-    """The new account's username, checked by the user model's own validators and uniqueness."""
+def account_form(identifier: object) -> forms.ModelForm:
+    """A new account's form, checked by the user model's own validators and uniqueness.
 
-    class Meta:
-        model = get_user_model()
-        fields = [get_user_model().USERNAME_FIELD]
+    Built per call: USERNAME_FIELD names the field, and a project may set it at setup.
+    """
+    user_model = get_user_model()
+    field = user_model.USERNAME_FIELD
+    form_class = forms.modelform_factory(user_model, fields=[field])
+    form = form_class({field: identifier})
+    # A model whose identifier fields are nullable, one per mode, still needs this one.
+    form.fields[field].required = True
+    if conf.identifier() == "email":
+        form.fields[field].validators.append(AddressValidator())
+    return form
 
 
 def identifier_errors(identifier: object) -> list[str]:
     """Why a new account could not take `identifier`: the user model's validators and
     uniqueness. Empty when it could."""
-    form = AccountForm({get_user_model().USERNAME_FIELD: identifier})
+    form = account_form(identifier)
     if form.is_valid():
         return []
     return [str(message) for errors in form.errors.values() for message in errors]

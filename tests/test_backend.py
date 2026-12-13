@@ -1,6 +1,6 @@
 import json
 
-from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth import authenticate
 from django.db import IntegrityError
 from django.test import RequestFactory, TestCase
 from model_bakery import baker
@@ -8,6 +8,7 @@ from webauthn import generate_authentication_options, options_to_json
 
 from ithibati.models import Passkey
 from ithibati.testing import SoftAuthenticator, enrol
+from tests.accounts import account
 
 RP_ID, ORIGIN = "testserver", "https://testserver"
 
@@ -23,7 +24,7 @@ def sign_in(authenticator: SoftAuthenticator, **overrides):
 
 class PasskeyBackendTest(TestCase):
     def setUp(self):
-        self.user = baker.make(get_user_model())
+        self.user = account()
         self.authenticator = enrol(self.user)
 
     def test_a_valid_assertion_signs_the_account_in(self):

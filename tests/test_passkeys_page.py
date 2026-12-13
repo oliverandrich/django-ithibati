@@ -10,6 +10,7 @@ from webauthn.helpers import bytes_to_base64url
 from ithibati import confirmation
 from ithibati.models import Passkey
 from ithibati.testing import SoftAuthenticator, sign_in_confirmed
+from tests.accounts import account
 from tests.test_backend import ORIGIN, RP_ID, enrol
 
 User = get_user_model()
@@ -17,7 +18,7 @@ User = get_user_model()
 
 class PasskeysPageTest(TestCase):
     def setUp(self):
-        self.user = baker.make(User)
+        self.user = account()
         self.authenticator = enrol(self.user)
         self.passkey = Passkey.objects.get(user=self.user)
         self.client.force_login(self.user)
@@ -127,7 +128,7 @@ class PasskeysPageTest(TestCase):
 
 class RenameRefusedTest(TestCase):
     def test_an_invalid_name_says_so_and_keeps_the_old_one(self):
-        user = baker.make(User)
+        user = account()
         enrol(user)
         passkey = Passkey.objects.get(user=user)
         self.client.force_login(user)

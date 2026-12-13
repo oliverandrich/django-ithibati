@@ -3,15 +3,14 @@
 import io
 import re
 
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.management import call_command
-from model_bakery import baker
 from playwright.sync_api import expect
 
 from ithibati import address
 from ithibati.models import Invitation, Passkey, RecoveryCode, digest
+from tests.accounts import AddressedTests, account
 from tests.browser import BrowserTestCase
 
 User = get_user_model()
@@ -50,7 +49,7 @@ class PasskeyBrowserTest(BrowserTestCase):
         self.assertEqual(self.signed_in_as(), "chief")
 
     def test_sign_in_with_the_button_where_autofill_is_missing(self):
-        self.holds_passkey_of(baker.make(User, username="ada"))
+        self.holds_passkey_of(account(username="ada"))
         self.without_autofill()
         self.page.goto(self.url("/login/"))
         expect(self.page.locator("[data-passkey-message]")).to_have_text("")
@@ -59,7 +58,7 @@ class PasskeyBrowserTest(BrowserTestCase):
 
     def test_a_sign_in_element_swapped_into_the_page_works(self):
         # As htmx or Turbo would: the element leaves the page and a fresh copy arrives.
-        self.holds_passkey_of(baker.make(User, username="ada"))
+        self.holds_passkey_of(account(username="ada"))
         self.without_autofill()
         self.page.goto(self.url("/login/"))
         self.page.evaluate(
@@ -74,7 +73,7 @@ class PasskeyBrowserTest(BrowserTestCase):
         self.assertEqual(self.signed_in_as(), "ada")
 
     def test_sign_in_with_a_recovery_code(self):
-        code = RecoveryCode.replace_for(baker.make(User, username="ada"))[0]
+        code = RecoveryCode.replace_for(account(username="ada"))[0]
         self.page.goto(self.url("/login/"))
         self.page.click("a[href='/recover/']")
         self.page.fill("input[name=code]", code.upper())
@@ -82,7 +81,7 @@ class PasskeyBrowserTest(BrowserTestCase):
         self.assertEqual(self.signed_in_as(), "ada")
 
     def test_the_last_recovery_code_shows_new_ones_and_a_second_way_on(self):
-        user = baker.make(User, username="ada")
+        user = account(username="ada")
         code = RecoveryCode.replace_for(user)[0]
         RecoveryCode.objects.filter(user=user).exclude(code_hash=digest(code)).delete()
         self.page.goto(self.url("/recover/"))
@@ -100,7 +99,7 @@ class PasskeyBrowserTest(BrowserTestCase):
         self.assertEqual(self.signed_in_as(), "ada")
 
     def test_add_a_passkey_after_a_confirmation(self):
-        user = baker.make(User)
+        user = account()
         self.holds_passkey_of(user)
         self.page.goto(self.url("/login/"))
         self.page.wait_for_url(self.url("/"))
@@ -119,7 +118,7 @@ class PasskeyBrowserTest(BrowserTestCase):
         self.assertEqual(Passkey.objects.filter(user=user).count(), 2)
 
     def test_the_admin_asks_for_a_confirmation(self):
-        self.holds_passkey_of(baker.make(User, is_staff=True, is_superuser=True))
+        self.holds_passkey_of(account(is_staff=True, is_superuser=True))
         self.page.goto(self.url("/login/"))
         self.page.wait_for_url(self.url("/"))
         self.page.goto(self.url("/admin/"))
@@ -137,14 +136,7 @@ class PasskeyBrowserTest(BrowserTestCase):
         )
 
 
-class AddressedBrowserTest(BrowserTestCase):
-    def setUp(self):
-        super().setUp()
-        # Read at run time, so the live server's origin stays.
-        addressed = self.settings(ITHIBATI={**settings.ITHIBATI, "IDENTIFIER": "email"})
-        addressed.enable()
-        self.addCleanup(addressed.disable)
-
+class AddressedBrowserTest(AddressedTests, BrowserTestCase):
     def test_the_sign_in_field_takes_an_address(self):
         self.page.goto(self.url("/login/"))
         field = self.page.locator("#username")
@@ -160,7 +152,7 @@ class AddressedBrowserTest(BrowserTestCase):
         self.assertTrue(field.evaluate("input => input.readOnly"))
 
     def test_the_link_names_the_new_address_and_a_press_takes_it(self):
-        ada = baker.make(User, username="ada@example.org")
+        ada = account(username="ada@example.org")
         address.request(ada, "ada@new.example")
         link = re.search(r"https?://\S+", str(mail.outbox[-1].body))
         assert link
@@ -172,4 +164,4 @@ class AddressedBrowserTest(BrowserTestCase):
         expect(self.page.locator("#address-changed")).to_contain_text("ada@new.example")
         self.assertIsNone(self.page.evaluate("sessionStorage.getItem('ithibati.address')"))
         ada.refresh_from_db()
-        self.assertEqual(ada.username, "ada@new.example")
+        self.assertEqual(ada.email, "ada@new.example")

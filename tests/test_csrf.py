@@ -1,11 +1,10 @@
 import re
 
-from django.contrib.auth import get_user_model
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
-from model_bakery import baker
 
 from ithibati.testing import sign_in_confirmed
+from tests.accounts import account
 
 # A project may rename the header and keep the token in the session instead of a cookie.
 CUSTOM = {"CSRF_HEADER_NAME": "HTTP_X_PROJECT_CSRF", "CSRF_USE_SESSIONS": True}
@@ -22,7 +21,7 @@ def csrf_attributes(page) -> tuple[str, str]:
 @override_settings(**CUSTOM)
 class CsrfAttributesTest(TestCase):
     def test_the_passkey_elements_name_the_configured_header_and_a_token(self):
-        user = baker.make(get_user_model())
+        user = account()
         signed_in = Client()
         sign_in_confirmed(signed_in, user)
         pages = [

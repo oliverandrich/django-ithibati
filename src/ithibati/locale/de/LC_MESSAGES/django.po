@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 09:49+0100\n"
+"POT-Creation-Date: 2026-12-13 04:25-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -35,49 +35,41 @@ msgid "This link is no longer valid. It may have expired or been replaced."
 msgstr ""
 "Dieser Link gilt nicht mehr. Er ist vielleicht abgelaufen oder wurde ersetzt."
 
-#: fields.py:42
-msgid "Enter an address such as grace@example.org."
-msgstr "Gib eine Adresse wie grace@example.org ein."
-
-#: fields.py:46
-msgid "Use up to 30 lower-case letters, digits and underscores."
-msgstr "Verwende bis zu 30 Kleinbuchstaben, Ziffern und Unterstriche."
-
-#: forms.py:33
+#: forms.py:42
 msgid "An open invitation names this address already."
 msgstr "Eine offene Einladung nennt diese Adresse schon."
 
-#: forms.py:50
+#: forms.py:59
 msgid "Their email address"
 msgstr "Ihre E-Mail-Adresse"
 
-#: forms.py:50
+#: forms.py:59
 msgid "Whom is the link for?"
 msgstr "Für wen ist der Link?"
 
-#: forms.py:56
+#: forms.py:65
 msgid "Note (optional)"
 msgstr "Notiz (optional)"
 
-#: models.py:50
+#: models.py:52
 msgid "Passkey"
 msgstr "Passkey"
 
-#: templates/ithibati/_codes.html:11
+#: templates/ithibati/_codes.html:12
 msgid "Copied"
 msgstr "Kopiert"
 
-#: templates/ithibati/_codes.html:12
+#: templates/ithibati/_codes.html:13
 msgid "Copy codes"
 msgstr "Codes kopieren"
 
-#: templates/ithibati/_codes.html:15
-msgid "I saved them another way"
-msgstr "Ich habe sie anders gespeichert"
-
-#: templates/ithibati/_codes.html:18
+#: templates/ithibati/_codes.html:16
 msgid "Continue"
 msgstr "Weiter"
+
+#: templates/ithibati/_codes.html:21
+msgid "I saved them another way"
+msgstr "Ich habe sie anders gespeichert"
 
 #: templates/ithibati/_new_codes.html:2 templates/ithibati/recover.html:11
 msgid "Save your new recovery codes"
@@ -388,6 +380,14 @@ msgstr "Neue Codes erstellen"
 #: templates/ithibati/recovery_codes.html:20
 msgid "The old codes stop working."
 msgstr "Die alten Codes werden ungültig."
+
+#: validators.py:29
+msgid "Use up to 30 lower-case letters, digits and underscores."
+msgstr "Verwende bis zu 30 Kleinbuchstaben, Ziffern und Unterstriche."
+
+#: validators.py:49
+msgid "Enter a valid email address."
+msgstr "Bitte gültige E-Mail-Adresse eingeben."
 
 #: views.py:173
 msgid "Username"

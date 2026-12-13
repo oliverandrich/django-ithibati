@@ -125,8 +125,8 @@ class Invitation(models.Model):
     token_hash = models.CharField(max_length=64, unique=True)
     # Says whom the link is for. Optional when an address names the invitee.
     note = models.CharField(max_length=500, blank=True)
-    # The account's identifier when ITHIBATI["IDENTIFIER"] is "email"; empty, the invitee
-    # chooses it.
+    # The account's address when accounts are named by their address; empty, the invitee
+    # chooses a username.
     identifier = models.CharField(max_length=254, blank=True)
     invited_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,

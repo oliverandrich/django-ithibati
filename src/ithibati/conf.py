@@ -8,7 +8,9 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ImproperlyConfigured
+from django.db import models
 
 DEFAULTS: dict[str, Any] = {
     # The public origin, such as https://example.com. Passkeys are bound to its host.
@@ -27,11 +29,7 @@ DEFAULTS: dict[str, Any] = {
     "CHALLENGE_SECONDS": 300,
     # The template that every ithibati page extends.
     "BASE_TEMPLATE": "base.html",
-    # What identifies an account: "username", or "email" for an address.
-    "IDENTIFIER": "username",
 }
-
-IDENTIFIERS = ("username", "email")
 
 
 def _get(name: str) -> Any:
@@ -86,11 +84,10 @@ def base_template() -> str:
 
 
 def identifier() -> str:
-    """ "username" or "email". The user model's USERNAME_FIELD holds either; its validators
-    check the form."""
-    value = _get("IDENTIFIER")
-    if value not in IDENTIFIERS:
-        raise ImproperlyConfigured(
-            f"ITHIBATI['IDENTIFIER'] is {value!r}, not one of {IDENTIFIERS}."
-        )
-    return value
+    """ "email" when the user model's USERNAME_FIELD is an EmailField, else "username".
+
+    The model decides, so no setting can contradict it.
+    """
+    user_model = get_user_model()
+    field = user_model._meta.get_field(user_model.USERNAME_FIELD)
+    return "email" if isinstance(field, models.EmailField) else "username"

@@ -2,10 +2,9 @@ import smtplib
 from datetime import timedelta
 from unittest import mock
 
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import mail
-from django.test import TestCase, override_settings
+from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 from model_bakery import baker
@@ -13,9 +12,9 @@ from model_bakery import baker
 from ithibati import address
 from ithibati.models import AddressRequest, Invitation, digest
 from ithibati.testing import sign_in_confirmed
+from tests.accounts import AddressedTests, account
 
 User = get_user_model()
-ADDRESSED = {**settings.ITHIBATI, "IDENTIFIER": "email"}
 
 
 def token_of(message) -> str:
@@ -23,12 +22,11 @@ def token_of(message) -> str:
     return message.body.split("/account/address/confirm/#")[1].split()[0]
 
 
-@override_settings(ITHIBATI=ADDRESSED)
-class RequestTest(TestCase):
+class RequestTest(AddressedTests, TestCase):
     PAGE = "/account/address/"
 
     def setUp(self):
-        self.ada = baker.make(User, username="ada@example.org")
+        self.ada = account(email="ada@example.org")
         sign_in_confirmed(self.client, self.ada)
 
     def ask(self, new="Ada@New.example"):
@@ -43,7 +41,7 @@ class RequestTest(TestCase):
         self.assertEqual(request.token_hash, digest(token_of(message)))
         self.assertContains(page, "A link to ada@new.example is waiting")
         self.ada.refresh_from_db()
-        self.assertEqual(self.ada.username, "ada@example.org")
+        self.assertEqual(self.ada.email, "ada@example.org")
 
     def test_a_new_request_replaces_the_earlier_one(self):
         self.ask("first@example.org")
@@ -51,13 +49,13 @@ class RequestTest(TestCase):
         self.assertEqual(AddressRequest.objects.get().address, "second@example.org")
 
     def test_refused_addresses_say_why_and_send_nothing(self):
-        baker.make(User, username="taken@example.org")
+        account(email="taken@example.org")
         baker.make(Invitation, identifier="asked@example.org", expires_at="2999-01-01T00:00Z")
         for new, reason in (
             ("ada@example.org", "This address already identifies your account."),
             ("taken@example.org", "This account exists already."),
             ("asked@example.org", "An open invitation names this address already."),
-            ("not an address", "Enter an address such as grace@example.org."),
+            ("not an address", "Enter a valid email address."),
         ):
             with self.subTest(new=new):
                 self.assertContains(self.ask(new), reason)
@@ -88,16 +86,15 @@ class RequestTest(TestCase):
         self.assertTrue(answer["Location"].startswith(reverse("ithibati:confirm")))
 
     def test_named_accounts_have_no_address_to_change(self):
-        with self.settings(ITHIBATI=settings.ITHIBATI | {"IDENTIFIER": "username"}):
+        with mock.patch.object(User, "USERNAME_FIELD", "username"):
             self.assertEqual(self.client.get(self.PAGE).status_code, 404)
 
 
-@override_settings(ITHIBATI=ADDRESSED)
-class ConfirmTest(TestCase):
+class ConfirmTest(AddressedTests, TestCase):
     PAGE = "/account/address/confirm/"
 
     def setUp(self):
-        self.ada = baker.make(User, username="ada@example.org")
+        self.ada = account(email="ada@example.org")
         self.client.force_login(self.ada)
         address.request(self.ada, "ada@new.example")
         self.token = token_of(mail.outbox.pop())
@@ -111,7 +108,7 @@ class ConfirmTest(TestCase):
         page = self.client.post(self.PAGE, {"token": self.token})
         self.assertContains(page, "Your account is identified by ada@new.example now.")
         self.ada.refresh_from_db()
-        self.assertEqual(self.ada.username, "ada@new.example")
+        self.assertEqual(self.ada.email, "ada@new.example")
         self.assertFalse(AddressRequest.objects.exists())
         [notice] = mail.outbox
         self.assertEqual(notice.to, ["ada@example.org"])
@@ -124,36 +121,36 @@ class ConfirmTest(TestCase):
             page = self.client.post(self.PAGE, {"token": self.token})
         self.assertContains(page, "The old address could not be told.")
         self.ada.refresh_from_db()
-        self.assertEqual(self.ada.username, "ada@new.example")
+        self.assertEqual(self.ada.email, "ada@new.example")
 
     def test_another_account_an_old_link_or_a_taken_address_changes_nothing(self):
-        eve = baker.make(User, username="eve@example.org")
+        eve = account(email="eve@example.org")
         self.client.force_login(eve)
         self.assertContains(self.client.get(self.PAGE), "no longer valid")
         self.assertContains(self.client.post(self.PAGE, {"token": self.token}), "no longer valid")
         self.client.force_login(self.ada)
-        baker.make(User, username="ada@new.example")
+        account(email="ada@new.example")
         self.assertContains(
             self.client.post(self.PAGE, {"token": self.token}), "This account exists already."
         )
         AddressRequest.objects.update(expires_at=timezone.now() - timedelta(seconds=1))
         self.assertContains(self.client.post(self.PAGE, {"token": self.token}), "no longer valid")
         self.ada.refresh_from_db()
-        self.assertEqual(self.ada.username, "ada@example.org")
+        self.assertEqual(self.ada.email, "ada@example.org")
 
     def test_the_link_of_a_replaced_request_confirms_nothing(self):
         address.request(self.ada, "ada@newer.example")
         page = self.client.post(self.PAGE, {"token": self.token})
         self.assertContains(page, "no longer valid")
         self.ada.refresh_from_db()
-        self.assertEqual(self.ada.username, "ada@example.org")
+        self.assertEqual(self.ada.email, "ada@example.org")
 
     def test_an_invitation_that_names_the_address_meanwhile_holds_it(self):
         baker.make(Invitation, identifier="ada@new.example", expires_at="2999-01-01T00:00Z")
         page = self.client.post(self.PAGE, {"token": self.token})
         self.assertContains(page, "An open invitation names this address already.")
         self.ada.refresh_from_db()
-        self.assertEqual(self.ada.username, "ada@example.org")
+        self.assertEqual(self.ada.email, "ada@example.org")
 
     def test_a_signed_out_visitor_is_asked_to_sign_in_and_return(self):
         self.client.logout()

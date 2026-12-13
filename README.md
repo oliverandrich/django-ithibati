@@ -66,27 +66,29 @@ account, which becomes a superuser.
 
 ## The user model
 
-ithibati works with the project's `AUTH_USER_MODEL`. Its `USERNAME_FIELD` holds a username or an
-address, as `ITHIBATI["IDENTIFIER"]` says. ithibati's views check the identifier through the
-model's validators, so give the field `ithibati.fields.IdentifierField`:
+ithibati works with the project's `AUTH_USER_MODEL`. An `EmailField` behind its `USERNAME_FIELD`
+names accounts by address; any other field by username. The field's validators check a new
+identifier, and `ithibati.validators.UsernameValidator` is an optional rule for usernames:
 
 ```python
 from django.contrib.auth.models import AbstractUser
+from django.db import models
 
-from ithibati.fields import IdentifierField
+from ithibati.validators import UsernameValidator
 
 
 class User(AbstractUser):
-    username = IdentifierField("username", unique=True)
+    username = models.CharField(
+        "username", max_length=30, unique=True, validators=[UsernameValidator()]
+    )
 
     @classmethod
     def normalize_username(cls, username):
         return super().normalize_username(username).strip().lower()
 ```
 
-`IdentifierValidator` accepts up to 30 lower-case letters, digits and underscores, or an email
-address in `email` mode. It reads the mode at each check, so switching modes needs no migration.
-Choose the mode before the first account exists.
+Choose the mode before the first account exists. `ithibati.E002` stops `migrate` when accounts
+lack the identifier `USERNAME_FIELD` names.
 
 ## Settings
 
@@ -98,7 +100,6 @@ Every key of `ITHIBATI` except `ORIGIN` has a default. An unknown key raises
 | `ORIGIN` | none | The public origin, such as `https://example.com`. |
 | `RP_NAME` | `""` | The name the browser shows while it creates a passkey, and the name in mails. |
 | `BASE_TEMPLATE` | `"base.html"` | The template every page extends; it needs the blocks `title` and `content`. |
-| `IDENTIFIER` | `"username"` | `"username"`, or `"email"` for accounts named by their address. |
 | `INVITATION_DAYS` | `7` | How long an invitation works. |
 | `INVITATIONS_PER_DAY` | `20` | How many invitations one account may create in 24 hours. |
 | `ADDRESS_REQUESTS_PER_DAY` | `5` | How many address changes one account may ask for in 24 hours. |
@@ -106,7 +107,7 @@ Every key of `ITHIBATI` except `ORIGIN` has a default. An unknown key raises
 | `RECOVERY_CODES` | `12` | Codes per batch. |
 | `CHALLENGE_SECONDS` | `300` | How long a WebAuthn challenge stays valid. |
 
-With `IDENTIFIER = "email"`, invitations and address changes go out by mail. The system check
+With accounts named by address, invitations and address changes go out by mail. The system check
 `ithibati.E001` then refuses a mail backend that keeps mail on the machine, such as the console
 backend, and the default `DEFAULT_FROM_EMAIL`.
 
@@ -237,11 +238,6 @@ The views stay importable and the URL names stay stable for this.
 - `enrol(user)` stores a passkey for `user` and returns the `SoftAuthenticator` that holds its key.
 - `SoftAuthenticator` answers `create()` and `get()` as a browser's `navigator.credentials` does.
 - `sign_in_confirmed(client, user)` signs a test client in with a fresh confirmation.
-- `identifier()` generates a valid username or address for model_bakery:
-
-```python
-BAKER_CUSTOM_FIELDS_GEN = {"ithibati.fields.IdentifierField": "ithibati.testing.identifier"}
-```
 
 ## Signals
 

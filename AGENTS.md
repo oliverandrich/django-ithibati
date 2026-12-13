@@ -22,10 +22,10 @@ src/ithibati/
 ├── mail.py          # send(): mails rendered from templates a project overrides
 │                    # templates/ithibati/email/base.html frames every HTML mail
 ├── admin.py         # AdminSite: passkey sign-in and a fresh confirmation
-├── checks.py        # ithibati.E001: addressed accounts need a mail server and a sender
-├── fields.py        # IdentifierField and IdentifierValidator for the user model's USERNAME_FIELD
+├── checks.py        # E001: addressed accounts need mail; E002: every account has its identifier
+├── validators.py    # UsernameValidator, optional; AddressValidator, applied to every new address
 ├── templatetags/    # {% csrf_attributes %} for passkeys.mjs
-├── testing.py       # SoftAuthenticator, enrol(), sign_in_confirmed(), identifier() for a project's tests
+├── testing.py       # SoftAuthenticator, enrol(), sign_in_confirmed() for a project's tests
 ├── static/ithibati/
 │   ├── ithibati.css  # the pages' look: custom properties, light-dark(), rules in :where()
 │   ├── codes.mjs     # a recovery code list: its copy button and the lock on Continue
@@ -37,10 +37,11 @@ src/ithibati/
 ## Invariants
 
 - ithibati takes everything project-specific from `ITHIBATI` and from `AUTH_USER_MODEL`.
-- The user model's `USERNAME_FIELD` holds a username or an address, as `ITHIBATI["IDENTIFIER"]` says.
-  Its validators check the form; ithibati's views check nothing beyond them.
-  `fields.IdentifierField` brings `IdentifierValidator`, which reads the mode at each check.
-  A mode change therefore needs no migration.
+- The user model decides the identifier: an `EmailField` behind `USERNAME_FIELD` means addresses.
+  `conf.identifier()` reads it; no setting names the mode.
+  The field's validators and uniqueness check a new identifier, through `forms.account_form()`.
+  That form is built per call, since a project may choose `USERNAME_FIELD` at setup.
+  `checks.check_identifiers` (`ithibati.E002`, tagged database) refuses accounts without one.
 - Challenges live in the session; `_take_challenge()` removes one before it is checked, so it serves once.
 - `passkeys.mjs` reads no cookie and no meta tag.
   It sends the header and token that `{% csrf_attributes %}` renders onto its element.
@@ -76,8 +77,9 @@ Types come from django-types; ty runs without a Django plugin.
 ## Tests
 
 `tests/` is a small Django project: settings, URLs, a base template and `tests.testapp`.
-`testapp.User` uses `IdentifierField`, as a project's user model should.
-`BAKER_CUSTOM_FIELDS_GEN` names `ithibati.testing.identifier` for it.
+`testapp.User` keeps `username` and `email`, both unique and nullable, as a model chosen at setup does.
+`tests.accounts.addressed()` patches `USERNAME_FIELD` to `email`; `AddressedTests` does so for a class.
+`tests.accounts.account()` makes an account with an identifier, since model_bakery leaves nullable fields empty.
 The suite runs on SQLite in memory; `DATABASE=postgres` selects PostgreSQL.
 The concurrent recovery test needs row locks and runs on PostgreSQL only.
 `passkeys.test.mjs` runs in node's own test runner, without npm packages.

@@ -9,6 +9,7 @@ from model_bakery import baker
 
 from ithibati.models import Invitation, Passkey, RecoveryCode, digest
 from ithibati.testing import SoftAuthenticator
+from tests.accounts import account
 
 RP_ID, ORIGIN = "testserver", "https://testserver"
 User = get_user_model()
@@ -67,7 +68,7 @@ class RegistrationTest(TestCase):
         self.assertTrue(User.objects.filter(username=expected).exists())
 
     def test_a_taken_or_invalid_username_is_refused(self):
-        baker.make(User, username="taken")
+        account(username="taken")
         for username in ("taken", "", "no spaces"):
             with self.subTest(username=username):
                 response = self.options(username=username)

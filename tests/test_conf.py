@@ -4,6 +4,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase, override_settings
 
 from ithibati import conf
+from tests.accounts import addressed
 
 
 class ConfTest(SimpleTestCase):
@@ -37,15 +38,15 @@ class ConfTest(SimpleTestCase):
 
 
 class IdentifierTest(SimpleTestCase):
-    @override_settings(ITHIBATI={"ORIGIN": "https://sikio.example"})
-    def test_accounts_are_named_by_default(self):
+    def test_accounts_are_named_when_the_username_field_holds_text(self):
         self.assertEqual(conf.identifier(), "username")
 
-    @override_settings(ITHIBATI={"ORIGIN": "https://sikio.example", "IDENTIFIER": "email"})
-    def test_a_project_addresses_its_accounts(self):
-        self.assertEqual(conf.identifier(), "email")
+    def test_accounts_are_addressed_when_the_username_field_holds_addresses(self):
+        with addressed():
+            self.assertEqual(conf.identifier(), "email")
 
-    @override_settings(ITHIBATI={"ORIGIN": "https://sikio.example", "IDENTIFIER": "mail"})
-    def test_another_identifier_is_refused(self):
+    @override_settings(ITHIBATI={"ORIGIN": "https://sikio.example", "IDENTIFIER": "email"})
+    def test_the_mode_is_no_setting(self):
+        # The user model decides; a setting could contradict it.
         with self.assertRaises(ImproperlyConfigured):
-            conf.identifier()
+            conf.origin()

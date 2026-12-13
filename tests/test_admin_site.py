@@ -6,10 +6,10 @@ from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
-from model_bakery import baker
 
 from ithibati.admin import AdminSite
 from ithibati.testing import sign_in_confirmed
+from tests.accounts import account
 
 User = get_user_model()
 
@@ -36,20 +36,20 @@ class AdminSiteTest(TestCase):
         )
 
     def test_a_member_is_refused(self):
-        self.user = baker.make(User)
+        self.user = account()
         self.client.force_login(self.user)
         response = self.client.get("/admin/", follow=True)
         self.assertEqual(response.status_code, 403)
 
     def test_an_administrator_confirms_first(self):
-        self.user = baker.make(User, is_staff=True, is_superuser=True)
+        self.user = account(is_staff=True, is_superuser=True)
         self.client.force_login(self.user)
         self.assertEqual(
             self.landing("/admin/auth/user/"), "/account/confirm/?next=/admin/auth/user/"
         )
 
     def test_a_confirmed_administrator_enters(self):
-        self.user = baker.make(User, is_staff=True, is_superuser=True)
+        self.user = account(is_staff=True, is_superuser=True)
         self.client.force_login(self.user)
         self.confirmed()
         self.assertEqual(self.client.get("/admin/").status_code, 200)
@@ -57,7 +57,7 @@ class AdminSiteTest(TestCase):
 
 class SlidingConfirmationTest(TestCase):
     def setUp(self):
-        self.user = baker.make(User, is_staff=True, is_superuser=True)
+        self.user = account(is_staff=True, is_superuser=True)
         sign_in_confirmed(self.client, self.user)
 
     def get_at(self, minutes):

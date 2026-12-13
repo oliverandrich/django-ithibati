@@ -1,7 +1,12 @@
-from django.conf import settings
-from django.test import SimpleTestCase
+from contextlib import nullcontext
+from unittest import mock
 
-from ithibati.checks import check_mail
+from django.conf import settings
+from django.test import SimpleTestCase, TestCase
+
+from ithibati import checks
+from ithibati.checks import check_identifiers, check_mail
+from tests.accounts import account, addressed
 
 
 class MailCheckTest(SimpleTestCase):
@@ -10,11 +15,13 @@ class MailCheckTest(SimpleTestCase):
     def errors(
         self, identifier="email", backend=SMTP, sender="accounts@example.org", *, debug=False
     ):
-        with self.settings(
-            ITHIBATI={**settings.ITHIBATI, "IDENTIFIER": identifier},
-            MAILERS={"default": {"BACKEND": backend}},
-            DEFAULT_FROM_EMAIL=sender,
-            DEBUG=debug,
+        with (
+            addressed() if identifier == "email" else nullcontext(),
+            self.settings(
+                MAILERS={"default": {"BACKEND": backend}},
+                DEFAULT_FROM_EMAIL=sender,
+                DEBUG=debug,
+            ),
         ):
             return [error.id for error in check_mail(None)]
 
@@ -27,11 +34,13 @@ class MailCheckTest(SimpleTestCase):
         self.assertEqual(self.errors(sender="webmaster@localhost"), ["ithibati.E001"])
 
     def test_a_mailer_without_a_backend_sends_through_smtp(self):
-        with self.settings(
-            ITHIBATI={**settings.ITHIBATI, "IDENTIFIER": "email"},
-            MAILERS={"default": {"OPTIONS": {"host": "mail.example.org"}}},
-            DEFAULT_FROM_EMAIL="accounts@example.org",
-            DEBUG=False,
+        with (
+            addressed(),
+            self.settings(
+                MAILERS={"default": {"OPTIONS": {"host": "mail.example.org"}}},
+                DEFAULT_FROM_EMAIL="accounts@example.org",
+                DEBUG=False,
+            ),
         ):
             self.assertEqual(check_mail(None), [])
 
@@ -46,8 +55,8 @@ class MailCheckTest(SimpleTestCase):
         for backend, errors in ((console, ["ithibati.E001"]), (self.SMTP, [])):
             with (
                 self.subTest(backend=backend),
+                addressed(),
                 self.settings(
-                    ITHIBATI={**settings.ITHIBATI, "IDENTIFIER": "email"},
                     EMAIL_BACKEND=backend,
                     DEFAULT_FROM_EMAIL="accounts@example.org",
                     DEBUG=False,
@@ -56,3 +65,29 @@ class MailCheckTest(SimpleTestCase):
                 if hasattr(settings, "MAILERS"):
                     del settings.MAILERS
                 self.assertEqual([error.id for error in check_mail(None)], errors)
+
+
+class IdentifierCheckTest(TestCase):
+    def errors(self) -> list[str | None]:
+        return [error.id for error in check_identifiers(None, databases=["default"])]
+
+    def test_accounts_with_an_identifier_pass(self):
+        account()
+        self.assertEqual(self.errors(), [])
+
+    def test_an_account_without_an_identifier_means_the_mode_changed(self):
+        account(username="ada")
+        with addressed():
+            self.assertEqual(self.errors(), ["ithibati.E002"])
+
+    def test_without_a_database_the_check_does_not_run(self):
+        # Django passes databases only to commands that use them, such as migrate.
+        account(username="ada")
+        with addressed():
+            self.assertEqual(check_identifiers(None), [])
+
+    def test_while_migrations_are_pending_the_check_waits(self):
+        # A pending migration may add the column or fill it, and migrate runs the check first.
+        account(username="ada")
+        with addressed(), mock.patch.object(checks, "_pending", return_value=True):
+            self.assertEqual(self.errors(), [])

@@ -68,7 +68,6 @@ if os.environ.get("DATABASE") == "postgres":
     }
 
 AUTH_USER_MODEL = "testapp.User"
-BAKER_CUSTOM_FIELDS_GEN = {"ithibati.fields.IdentifierField": "ithibati.testing.identifier"}
 AUTHENTICATION_BACKENDS = ["ithibati.backends.PasskeyBackend"]
 # Fast hashing; every password is unusable anyway.
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]

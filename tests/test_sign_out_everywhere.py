@@ -1,16 +1,16 @@
 from django.contrib.auth import SESSION_KEY, get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
-from model_bakery import baker
 
 from ithibati.signals import signed_out_everywhere
+from tests.accounts import account
 
 User = get_user_model()
 
 
 class SignOutEverywhereTest(TestCase):
     def setUp(self):
-        self.user = baker.make(User)
+        self.user = account()
         self.client.force_login(self.user)
         self.other_device = Client()
         self.other_device.force_login(self.user)
@@ -28,7 +28,7 @@ class SignOutEverywhereTest(TestCase):
 
     def test_other_accounts_stay_signed_in(self):
         stranger = Client()
-        stranger.force_login(baker.make(User))
+        stranger.force_login(account())
         self.end()
         self.assertEqual(stranger.get(reverse("ithibati:passkeys")).status_code, 200)
 

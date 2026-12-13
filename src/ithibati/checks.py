@@ -1,7 +1,11 @@
 """System checks for the app's settings."""
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.checks import Error
+from django.db import connections
+from django.db.migrations.executor import MigrationExecutor
+from django.db.models import Q
 
 from ithibati import conf
 
@@ -39,3 +43,30 @@ def check_mail(app_configs, **kwargs) -> list[Error]:
             )
         ]
     return []
+
+
+def check_identifiers(app_configs, databases=None, **kwargs) -> list[Error]:
+    """Accounts without an identifier mean USERNAME_FIELD changed after they were created."""
+    if not databases:
+        return []
+    user_model = get_user_model()
+    field = user_model.USERNAME_FIELD
+    empty = Q(**{f"{field}__isnull": True}) | Q(**{field: ""})
+    # migrate runs the checks first; a pending migration may create the column or fill it.
+    ready = [alias for alias in databases if not _pending(alias)]
+    if not any(user_model.objects.using(alias).filter(empty).exists() for alias in ready):
+        return []
+    return [
+        Error(
+            f"Some accounts have no {field}, so they cannot sign in or be named.",
+            hint="USERNAME_FIELD changed after accounts existed. Choose the mode before the "
+            "first account and keep it.",
+            id="ithibati.E002",
+        )
+    ]
+
+
+def _pending(alias: str) -> bool:
+    """Whether the database `alias` has migrations to apply."""
+    executor = MigrationExecutor(connections[alias])
+    return bool(executor.migration_plan(executor.loader.graph.leaf_nodes()))

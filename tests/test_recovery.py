@@ -1,18 +1,18 @@
 import threading
 from unittest import mock
 
-from django.contrib.auth import SESSION_KEY, get_user_model
+from django.contrib.auth import SESSION_KEY
 from django.db import connection, transaction
 from django.test import TestCase, TransactionTestCase, skipUnlessDBFeature
 from django.urls import reverse
-from model_bakery import baker
 
 from ithibati.models import RecoveryCode, digest
+from tests.accounts import account
 
 
 class RecoveryTest(TestCase):
     def setUp(self):
-        self.user = baker.make(get_user_model())
+        self.user = account()
         self.codes = RecoveryCode.replace_for(self.user)
 
     def recover(self, code, **extra):
@@ -75,7 +75,7 @@ class RecoveryTest(TestCase):
 @skipUnlessDBFeature("has_select_for_update")
 class ConcurrentRecoveryTest(TransactionTestCase):
     def test_two_requests_with_one_code_sign_in_once(self):
-        user = baker.make(get_user_model())
+        user = account()
         code = RecoveryCode.replace_for(user)[0]
         both_found_it = threading.Barrier(2, timeout=10)
         real_atomic = transaction.atomic
