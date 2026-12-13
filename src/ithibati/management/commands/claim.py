@@ -1,3 +1,5 @@
+"""manage.py claim: an invitation for the first account, which becomes a superuser."""
+
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 

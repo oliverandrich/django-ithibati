@@ -44,7 +44,7 @@ run = [
 ]
 
 [tasks.demo]
-description = "Serve the demo project on localhost; DEMO_IDENTIFIER=email shows the address mode"
+description = "Serve the demo project on localhost; DEMO_IDENTIFIER=email names accounts by address, on a fresh database"
 run = [
   "uv run python demo/manage.py migrate --verbosity 0",
   "uv run python demo/manage.py claim 2>/dev/null || true",
@@ -56,6 +56,17 @@ run = [
 [tasks.demo-claim]
 description = "Print a claim link for the demo's first account"
 run = "uv run python demo/manage.py claim"
+
+[tasks."build-docs"]
+description = "Build the docs, failing on any Sphinx warning"
+dir = "{{ config_root }}/docs"
+# autodoc imports the package, so the build environment installs it from the checkout.
+run = "uvx --with-requirements requirements.txt --with-editable .. --from sphinx sphinx-build -b html -W -E -a . _build/html"
+
+[tasks."serve-docs"]
+description = "Serve the docs locally and rebuild them on change"
+dir = "{{ config_root }}/docs"
+run = "uvx --with-requirements requirements.txt --with-editable .. --from sphinx-autobuild sphinx-autobuild --watch ../src --watch ../README.md --watch ../CHANGELOG.md . _build/html"
 
 [tasks."test-browser"]
 description = "Run the browser tests in Chromium"

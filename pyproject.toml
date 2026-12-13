@@ -31,6 +31,7 @@ dependencies = [
 ]
 
 [project.urls]
+Documentation = "https://django-ithibati.readthedocs.io/"
 Repository = "https://github.com/oliverandrich/django-ithibati"
 Changelog = "https://github.com/oliverandrich/django-ithibati/blob/main/CHANGELOG.md"
 

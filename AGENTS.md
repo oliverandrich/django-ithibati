@@ -63,6 +63,19 @@ src/ithibati/
 - `checks._default_backend()` picks the mail backend as Django does.
   It reads `MAILERS` when a project sets it, else `EMAIL_BACKEND`.
 
+## Docs
+
+`docs/` builds with Sphinx, MyST and furo on Read the Docs.
+`docs/index.md` includes the README and groups the pages into Guides, Reference and Background.
+The README stays a short entry: features, quickstart, links. Details belong in a guide.
+Its links point to Read the Docs, so they work on GitHub and PyPI.
+`docs/changelog.md` includes CHANGELOG.md.
+`docs/api.md` lists the public API for autodoc; add a new public name there.
+`docs/settings.md` lists every `ITHIBATI` key; `tests/test_docs.py` fails when one is missing.
+`tests/test_docs.py` also fails when a module or a name of `api.md` lacks a docstring.
+`mise run build-docs` builds with `-W`, as the CI job does.
+`mise run serve-docs` rebuilds on change.
+
 ## Supported versions
 
 Python 3.12 to 3.15 and Django 5.2, 6.0 and 6.1, as `tox.ini` lists them.

@@ -1,3 +1,5 @@
+"""The app config, and AdminConfig, which makes ithibati's admin site the default."""
+
 from django.apps import AppConfig
 from django.contrib.admin import apps as admin_apps
 from django.core import checks

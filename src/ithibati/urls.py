@@ -1,3 +1,5 @@
+"""The URLs of ithibati's pages and JSON endpoints, in the namespace `ithibati`."""
+
 from django.contrib.auth.views import LogoutView
 from django.urls import path
 

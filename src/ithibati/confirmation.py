@@ -34,6 +34,7 @@ def is_recent(request: HttpRequest, key: str = KEY) -> bool:
 
 
 def confirm_url(next_url: str) -> str:
+    """The confirm page, which returns to `next_url` after the confirmation."""
     return f"{reverse('ithibati:confirm')}?{urlencode({'next': next_url}, safe='/')}"
 
 

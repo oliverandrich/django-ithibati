@@ -24,6 +24,8 @@ UP, UV, BE, BS, AT = 0x01, 0x04, 0x08, 0x10, 0x40
 
 
 class SoftAuthenticator:
+    """An authenticator in software, holding one ES256 key for `rp_id` and `origin`."""
+
     def __init__(self, rp_id: str, origin: str, user_handle: bytes = b"") -> None:
         self.rp_id = rp_id
         self.origin = origin

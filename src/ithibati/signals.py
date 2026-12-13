@@ -2,5 +2,5 @@
 
 from django.dispatch import Signal
 
-# Sent with `user` after every session of that account ended, such as to close its streams.
+#: Sent with `user` after every session of that account ended, such as to close its streams.
 signed_out_everywhere = Signal()

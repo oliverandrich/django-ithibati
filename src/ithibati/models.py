@@ -1,3 +1,5 @@
+"""Passkeys, recovery codes, invitations and address requests; tokens are stored as digests."""
+
 import base64
 import hashlib
 import os
