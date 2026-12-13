@@ -24,7 +24,8 @@ def confirm(request: HttpRequest, key: str = KEY, user=None) -> None:
 def is_recent(request: HttpRequest, key: str = KEY) -> bool:
     """Whether `request` holds a confirmation of its account within the window, under `key`.
 
-    A project can keep a confirmation of its own under another key, valid for less.
+    A project can record a confirmation of its own under another key, for one purpose.
+    Every key uses the window of ITHIBATI["CONFIRMATION_SECONDS"].
     """
     stored = request.session.get(key)
     if not stored or stored["user"] != request.user.pk:

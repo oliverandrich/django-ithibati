@@ -5,8 +5,11 @@
 A user model whose `USERNAME_FIELD` is an `EmailField` names accounts by their address.
 [The user model](getting-started.md#the-user-model) shows such a model.
 The sign-in field and the invitation form then ask for an address.
-ithibati refuses an address with a quoted local part, such as `"eve@other.example"@example.org`.
-Django's `EmailField` accepts one, and it reads as another domain.
+Django's `EmailField` accepts a quoted local part, such as `"eve@other.example"@example.org`.
+Such an address reads as another domain.
+ithibati's `AddressValidator` refuses it in invitations, registrations and address changes.
+The admin and `full_clean()` check only the model's validators.
+List `AddressValidator` on the model's `EmailField` to refuse it there as well.
 
 An invitation binds an address and goes out by mail.
 The invite page asks for the bound address and locks the field.
