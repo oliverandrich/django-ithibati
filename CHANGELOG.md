@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (2026-12-13)
 
 - First version, extracted from Sikio.
 - Neutral templates styled by `ithibati.css`; `ithibati.mjs` mounts the passkey script.
