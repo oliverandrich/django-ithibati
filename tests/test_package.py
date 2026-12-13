@@ -5,6 +5,7 @@ tox installs the wheel, so these tests fail there when the build leaves a file o
 
 import contextlib
 import gettext
+import re
 import shutil
 import subprocess
 import tempfile
@@ -12,7 +13,7 @@ from pathlib import Path
 
 from django.contrib.staticfiles import finders
 from django.core.management import call_command
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, override_settings
 from django.utils import translation
 
 import ithibati
@@ -62,3 +63,20 @@ class CatalogueTest(SimpleTestCase):
                 check=False,
             )
             self.assertEqual(result.returncode, 0, f"run `mise run messages`:\n{result.stderr}")
+
+
+class HashedNamesTest(SimpleTestCase):
+    def test_every_module_imports_the_hashed_name_of_its_dependency(self):
+        # A word "import" in a comment starts Django's match early, and the statement after it
+        # keeps its plain name, which collectstatic does not serve.
+        with tempfile.TemporaryDirectory() as root:
+            storages = {"staticfiles": {"BACKEND": "tests.hashed_storage.ModuleStorage"}}
+            with override_settings(STATIC_ROOT=root, STORAGES=storages):
+                call_command("collectstatic", interactive=False, verbosity=0)
+            hashed = re.compile(r"^[a-z_]+\.[0-9a-f]{12}\.mjs$")
+            modules = [m for m in Path(root, "ithibati").iterdir() if hashed.match(m.name)]
+            self.assertTrue(modules)
+            for module in modules:
+                for name in re.findall(r'from "(\./[^"]+)"', module.read_text()):
+                    with self.subTest(module=module.name, name=name):
+                        self.assertRegex(name, r"\.[0-9a-f]{12}\.mjs$")

@@ -1,5 +1,7 @@
 // The entry the templates load: it mounts passkeys.mjs on the elements of ithibati's pages.
-// A project with its own templates may import passkeys.mjs and mount the elements itself.
+// A project with its own templates may mount the elements itself with passkeys.mjs.
+// These comments avoid the keyword of the statements below. Django's hashed-name rewrite would
+// start its match in a comment and skip the statement.
 import { mountCodes } from "./codes.mjs";
 import { addressLink, mountAddPasskey, mountRegister, mountSignIn, unmountSignIn } from "./passkeys.mjs";
 

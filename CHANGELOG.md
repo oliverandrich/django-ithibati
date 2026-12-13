@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `ithibati.mjs` imports `codes.mjs` by its hashed name when a storage rewrites module imports.
+  The word `import` in a comment above made Django's rewrite skip the statement.
+
 ## 0.1.0 (2026-12-13)
 
 - First version, extracted from Sikio.
