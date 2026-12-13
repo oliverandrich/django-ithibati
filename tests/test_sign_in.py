@@ -55,6 +55,12 @@ class SignInTest(TestCase):
         self.assertEqual(response.json(), {"redirect": "/"})
         self.assertEqual(self.client.session[SESSION_KEY], str(self.user.pk))
 
+    def test_a_passkey_sign_in_counts_as_a_confirmation(self):
+        # The confirm page asks for the same assertion; a second one right after adds nothing.
+        self.verify(self.authenticator.get(self.options()))
+        page = self.client.get(reverse("ithibati:recovery_codes"))
+        self.assertEqual(page.status_code, 200)
+
     def test_the_next_page_is_followed_on_this_site_only(self):
         response = self.verify(self.authenticator.get(self.options()), next="/queue")
         self.assertEqual(response.json(), {"redirect": "/queue"})

@@ -158,6 +158,8 @@ def authentication(request: HttpRequest) -> JsonResponse:
     if user is None:
         return _refused("passkey_refused")
     login(request, user)
+    # The confirm page asks for the same assertion, so a passkey sign-in counts as one.
+    confirm(request)
     return JsonResponse({"redirect": _next_url(request, body.get("next"))})
 
 

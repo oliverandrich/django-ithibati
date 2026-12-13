@@ -98,11 +98,18 @@ class PasskeyBrowserTest(BrowserTestCase):
         proceed.click()
         self.assertEqual(self.signed_in_as(), "ada")
 
+    def recover_with_a_code(self, user):
+        # A sign-in with a recovery code confirms nothing; sensitive pages ask for a confirmation.
+        code = RecoveryCode.replace_for(user)[0]
+        self.page.goto(self.url("/recover/"))
+        self.page.fill("input[name=code]", code)
+        self.page.click(".ithibati form button")
+        self.page.wait_for_url(self.url("/"))
+
     def test_add_a_passkey_after_a_confirmation(self):
         user = account()
         self.holds_passkey_of(user)
-        self.page.goto(self.url("/login/"))
-        self.page.wait_for_url(self.url("/"))
+        self.recover_with_a_code(user)
         self.page.goto(self.url("/account/passkeys/"))
         self.page.click("[data-passkey-add] button")
         self.page.wait_for_url("**/account/confirm/**")
@@ -117,10 +124,17 @@ class PasskeyBrowserTest(BrowserTestCase):
         self.page.locator("input[name=label]").nth(1).wait_for()
         self.assertEqual(Passkey.objects.filter(user=user).count(), 2)
 
-    def test_the_admin_asks_for_a_confirmation(self):
+    def test_the_admin_opens_after_a_passkey_sign_in(self):
         self.holds_passkey_of(account(is_staff=True, is_superuser=True))
         self.page.goto(self.url("/login/"))
         self.page.wait_for_url(self.url("/"))
+        self.page.goto(self.url("/admin/"))
+        self.assertIn("Site administration", self.page.title())
+
+    def test_the_admin_asks_for_a_confirmation_after_a_recovery_code(self):
+        admin = account(is_staff=True, is_superuser=True)
+        self.holds_passkey_of(admin)
+        self.recover_with_a_code(admin)
         self.page.goto(self.url("/admin/"))
         self.page.wait_for_url("**/account/confirm/**")
         self.page.click("[data-passkey-sign-in] button")

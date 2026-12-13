@@ -10,3 +10,4 @@
 - Documentation on Read the Docs: guides, the settings, the API and the design.
 - The user model decides how accounts are named: an `EmailField` behind `USERNAME_FIELD` means addresses.
 - `ithibati.E002` stops `migrate` when accounts lack the identifier `USERNAME_FIELD` names.
+- A sign-in with a passkey counts as a confirmation; a sign-in with a recovery code does not.

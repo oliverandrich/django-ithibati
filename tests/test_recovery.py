@@ -30,6 +30,13 @@ class RecoveryTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotIn(SESSION_KEY, self.client.session)
 
+    def test_a_code_sign_in_is_no_confirmation(self):
+        # Only a passkey sign-in counts; after a code, sensitive views ask for a confirmation.
+        self.recover(self.codes[0])
+        page = self.client.get(reverse("ithibati:recovery_codes"))
+        self.assertEqual(page.status_code, 302)
+        self.assertIn(reverse("ithibati:confirm"), page["Location"])
+
     def test_spaces_hyphens_and_case_do_not_matter(self):
         code = self.codes[0]
         typed = f" {code[:4].upper()}-{code[4:8]} {code[8:]} "
