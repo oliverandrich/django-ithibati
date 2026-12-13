@@ -28,7 +28,7 @@ src/ithibati/
 ├── testing.py       # SoftAuthenticator, enrol(), sign_in_confirmed(), identifier() for a project's tests
 ├── static/ithibati/
 │   ├── ithibati.css  # the pages' look: custom properties, light-dark(), rules in :where()
-│   ├── codes.mjs     # the copy button of a recovery code list
+│   ├── codes.mjs     # a recovery code list: its copy button and the lock on Continue
 │   ├── ithibati.mjs  # the entry the templates load; a MutationObserver mounts and unmounts passkeys.mjs
 │   └── passkeys.mjs  # the browser half of the ceremonies
 └── management/commands/claim.py   # an invitation for the first account
@@ -47,6 +47,9 @@ src/ithibati/
   The tag follows `CSRF_HEADER_NAME` and works with `CSRF_USE_SESSIONS`.
 - Templates load their tag libraries; a project need not add builtins.
 - Every list of recovery codes renders through `_codes.html`, which carries the copy button.
+  With `continue_url` it also renders Continue, which `codes.mjs` locks through `aria-disabled`.
+  Copying, a refused clipboard or the button `[data-codes-saved]` unlocks it.
+  Without a clipboard nothing locks, so a page without JavaScript keeps working.
 - Page templates use only `ithibati-*` classes that `ithibati.css` defines; `tests/test_templates.py` checks it.
   Each page includes `ithibati/_assets.html`, which loads the stylesheet and `ithibati.mjs`.
 - `ithibati.css` changes no colour scheme itself. `light-dark()` follows the project's `color-scheme`.

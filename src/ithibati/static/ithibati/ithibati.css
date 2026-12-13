@@ -90,9 +90,16 @@
   position: absolute;
 }
 
+/* A link or a button that reads as one, such as the second way past the recovery codes. */
 :where(.ithibati-link) {
+  padding: 0;
+  font: inherit;
   color: var(--ithibati-accent);
+  text-decoration: underline;
   text-underline-offset: 0.2em;
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
 
 :where(.ithibati-mono) {
@@ -144,12 +151,19 @@
   color: var(--ithibati-on-accent);
   background: var(--ithibati-accent);
   border: 1px solid var(--ithibati-accent);
+  text-decoration: none;
   border-radius: var(--ithibati-radius);
   cursor: pointer;
 }
 
 :where(.ithibati-button:hover) {
   filter: brightness(1.08);
+}
+
+:where(.ithibati-button[aria-disabled="true"]) {
+  opacity: 0.5;
+  filter: none;
+  cursor: not-allowed;
 }
 
 :where(.ithibati-button:focus-visible) {

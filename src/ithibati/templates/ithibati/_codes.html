@@ -1,12 +1,24 @@
 {% load i18n %}
 {# A list of recovery codes with its copy button; codes.mjs shows the button where a clipboard exists. #}
+{# With continue_url, Continue follows; codes.mjs locks it until the codes are copied or saved otherwise. #}
 <div class="ithibati-stack" data-codes>
     <ol class="ithibati-codes" {% if fill %}data-recovery-codes{% endif %}>
         {% for code in recovery_codes %}<li>{{ code }}</li>{% endfor %}
     </ol>
-    <button type="button"
-            class="ithibati-button ithibati-secondary"
-            data-copy-codes
-            data-copied="{% translate "Copied" %}"
-            hidden>{% translate "Copy codes" %}</button>
+    <div class="ithibati-row">
+        <button type="button"
+                class="ithibati-button ithibati-secondary ithibati-grow"
+                data-copy-codes
+                data-copied="{% translate "Copied" %}"
+                hidden>{% translate "Copy codes" %}</button>
+        {% if continue_url %}
+            {# A full page load: the account may be signed in now, which changes the whole page. #}
+            <a class="ithibati-button ithibati-grow" data-continue hx-boost="false" href="{{ continue_url }}">{% translate "Continue" %}</a>
+        {% endif %}
+    </div>
+    {% if continue_url %}
+        <p class="ithibati-hint" data-codes-saved hidden>
+            <button type="button" class="ithibati-link">{% translate "I saved them another way" %}</button>
+        </p>
+    {% endif %}
 </div>

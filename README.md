@@ -10,6 +10,7 @@ device and join through invitations. Every password is unusable.
 - Sign-in with passkeys, offered in the browser's autofill and on a button.
 - Registration through invitations: open links, or links mailed to an address.
 - Single-use recovery codes with a copy button, refilled when the last one is spent.
+  Continue stays locked until the codes are copied or marked as saved another way.
 - Passkey management: add, rename and delete; the last passkey stays.
 - `confirmation_required`: sensitive views ask for a fresh passkey confirmation.
 - An admin site that signs staff in with a passkey and asks for a confirmation.
@@ -136,6 +137,8 @@ The colours follow the page's `color-scheme`. A page without one stays light. Wi
 For a look of your own, override the templates under `templates/ithibati/` in an app listed
 before `ithibati`, or in a `DIRS` directory. Leave out the include of `ithibati/_assets.html` and
 load `ithibati/passkeys.mjs` from your own scripts. Its mount functions mount each element once.
+A recovery code list of your own keeps the attributes of `ithibati/_codes.html`, and
+`mountCodes()` from `ithibati/codes.mjs` mounts it.
 
 ## JavaScript and CSRF
 

@@ -54,8 +54,3 @@ body {
 .demo-main {
   padding: 3rem 1.5rem;
 }
-
-/* ithibati styles buttons; the demo's start page uses the class on a link. */
-a.ithibati-button {
-  text-decoration: none;
-}

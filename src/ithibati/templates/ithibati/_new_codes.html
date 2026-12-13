@@ -2,6 +2,3 @@
 <h1 class="ithibati-title">{% translate "Save your new recovery codes" %}</h1>
 <p>{% translate "Each code signs you in once without a passkey. They are shown only now." %}</p>
 {% include "ithibati/_codes.html" %}
-{% if continue_url %}
-    <a class="ithibati-link" href="{{ continue_url }}">{% translate "Continue" %}</a>
-{% endif %}

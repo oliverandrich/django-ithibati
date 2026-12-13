@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 12:02-0600\n"
+"POT-Creation-Date: 2026-12-13 09:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -63,13 +63,21 @@ msgstr "Notiz (optional)"
 msgid "Passkey"
 msgstr "Passkey"
 
-#: templates/ithibati/_codes.html:10
+#: templates/ithibati/_codes.html:11
 msgid "Copied"
 msgstr "Kopiert"
 
-#: templates/ithibati/_codes.html:11
+#: templates/ithibati/_codes.html:12
 msgid "Copy codes"
 msgstr "Codes kopieren"
+
+#: templates/ithibati/_codes.html:15
+msgid "I saved them another way"
+msgstr "Ich habe sie anders gespeichert"
+
+#: templates/ithibati/_codes.html:18
+msgid "Continue"
+msgstr "Weiter"
 
 #: templates/ithibati/_new_codes.html:2 templates/ithibati/recover.html:11
 msgid "Save your new recovery codes"
@@ -80,11 +88,6 @@ msgid "Each code signs you in once without a passkey. They are shown only now."
 msgstr ""
 "Jeder Code meldet dich einmal ohne Passkey an. Sie werden nur jetzt "
 "angezeigt."
-
-#: templates/ithibati/_new_codes.html:6 templates/ithibati/invite.html:40
-#: templates/ithibati/recover.html:17
-msgid "Continue"
-msgstr "Weiter"
 
 #: templates/ithibati/address.html:5 templates/ithibati/address.html:11
 #: templates/ithibati/address_confirm.html:9
@@ -137,7 +140,7 @@ msgid "Sign in with the account that asked for the new address."
 msgstr "Melde dich mit dem Konto an, das die neue Adresse angefragt hat."
 
 #: templates/ithibati/address_confirm.html:43 templates/ithibati/login.html:5
-#: templates/ithibati/login.html:17 templates/ithibati/recover.html:35
+#: templates/ithibati/login.html:17 templates/ithibati/recover.html:33
 msgid "Sign in"
 msgstr "Anmelden"
 
@@ -307,7 +310,7 @@ msgid "Sign in with a passkey"
 msgstr "Mit einem Passkey anmelden"
 
 #: templates/ithibati/login.html:32 templates/ithibati/recover.html:5
-#: templates/ithibati/recover.html:22
+#: templates/ithibati/recover.html:20
 msgid "Sign in with a recovery code"
 msgstr "Mit Wiederherstellungscode anmelden"
 
@@ -362,7 +365,7 @@ msgstr ""
 "Das war dein letzter Code. Jeder neue Code meldet dich einmal an; sie werden "
 "nur jetzt angezeigt."
 
-#: templates/ithibati/recover.html:25
+#: templates/ithibati/recover.html:23
 msgid "Recovery code"
 msgstr "Wiederherstellungscode"
 

@@ -11,7 +11,7 @@ from model_bakery import baker
 from playwright.sync_api import expect
 
 from ithibati import address
-from ithibati.models import Invitation, Passkey, RecoveryCode
+from ithibati.models import Invitation, Passkey, RecoveryCode, digest
 from tests.browser import BrowserTestCase
 
 User = get_user_model()
@@ -28,11 +28,16 @@ class PasskeyBrowserTest(BrowserTestCase):
         self.page.wait_for_selector("[data-registered]:not([hidden])")
         self.assertEqual(self.page.locator("[data-recovery-codes] li").count(), 12)
         codes = self.page.locator("[data-recovery-codes] li").all_inner_texts()
+        proceed = self.page.locator("[data-continue]")
+        expect(proceed).to_have_attribute("aria-disabled", "true")
+        proceed.click(force=True)
+        self.assertIn("/invite/", self.page.url)
         self.context.grant_permissions(["clipboard-read", "clipboard-write"])
         self.page.click("[data-copy-codes]")
         expect(self.page.locator("[data-copy-codes]")).to_have_text("Copied")
         self.assertEqual(self.page.evaluate("navigator.clipboard.readText()"), "\n".join(codes))
-        self.page.click("[data-continue]")
+        expect(proceed).not_to_have_attribute("aria-disabled", "true")
+        proceed.click()
         self.assertEqual(self.signed_in_as(), "chief")
         self.assertTrue(User.objects.get(username="chief").is_superuser)
 
@@ -74,6 +79,24 @@ class PasskeyBrowserTest(BrowserTestCase):
         self.page.click("a[href='/recover/']")
         self.page.fill("input[name=code]", code.upper())
         self.page.click("form button")
+        self.assertEqual(self.signed_in_as(), "ada")
+
+    def test_the_last_recovery_code_shows_new_ones_and_a_second_way_on(self):
+        user = baker.make(User, username="ada")
+        code = RecoveryCode.replace_for(user)[0]
+        RecoveryCode.objects.filter(user=user).exclude(code_hash=digest(code)).delete()
+        self.page.goto(self.url("/recover/"))
+        self.page.fill("input[name=code]", code)
+        self.page.click("form button")
+        proceed = self.page.locator("[data-continue]")
+        expect(proceed).to_have_attribute("aria-disabled", "true")
+        self.assertEqual(
+            proceed.evaluate("link => getComputedStyle(link).opacity"),
+            "0.5",
+        )
+        self.page.click("[data-codes-saved] button")
+        expect(proceed).not_to_have_attribute("aria-disabled", "true")
+        proceed.click()
         self.assertEqual(self.signed_in_as(), "ada")
 
     def test_add_a_passkey_after_a_confirmation(self):
