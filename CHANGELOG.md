@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `ithibati.E001` is a deploy check, like Django's `mail.E001`.
+  It stopped every test run of a project whose accounts are named by address.
+
 ## 0.1.1 (2026-12-13)
 
 - `ithibati.mjs` imports `codes.mjs` by its hashed name when a storage rewrites module imports.

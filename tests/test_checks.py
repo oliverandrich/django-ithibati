@@ -2,6 +2,7 @@ from contextlib import nullcontext
 from unittest import mock
 
 from django.conf import settings
+from django.core.checks.registry import registry
 from django.test import SimpleTestCase, TestCase
 
 from ithibati import checks
@@ -11,6 +12,11 @@ from tests.accounts import account, addressed
 
 class MailCheckTest(SimpleTestCase):
     SMTP = "django.core.mail.backends.smtp.EmailBackend"
+
+    def test_it_is_a_deploy_check(self):
+        # Like Django's mail.E001: a test run's locmem backend must not stop the suite.
+        self.assertNotIn(check_mail, registry.get_checks(include_deployment_checks=False))
+        self.assertIn(check_mail, registry.get_checks(include_deployment_checks=True))
 
     def errors(
         self, identifier="email", backend=SMTP, sender="accounts@example.org", *, debug=False

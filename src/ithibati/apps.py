@@ -13,7 +13,8 @@ class IthibatiConfig(AppConfig):
     def ready(self) -> None:
         from ithibati.checks import check_identifiers, check_mail  # noqa: PLC0415
 
-        checks.register(check_mail)
+        # A deploy check, like Django's mail.E001: a test run's locmem backend is no mistake.
+        checks.register(check_mail, deploy=True)
         # Tagged database: Django passes the databases to commands that use them, such as migrate.
         checks.register(check_identifiers, checks.Tags.database)
 

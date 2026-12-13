@@ -26,8 +26,9 @@ Sign-in uses passkeys without an identifier, so passkeys and sessions stay as th
 ## Mail settings
 
 Django's mail settings deliver the mails, from `DEFAULT_FROM_EMAIL`.
-The system check `ithibati.E001` refuses a backend that keeps mail on the machine, such as the console backend.
+The deploy check `ithibati.E001` refuses a backend that keeps mail on the machine, such as the console backend.
 It also refuses the default sender `webmaster@localhost`.
+Like Django's `mail.E001`, it runs with `check --deploy` only, so test runs with the locmem backend pass.
 In `DEBUG` the check stays silent, so the console backend works in development.
 
 A mail that does not go out keeps its invitation, and the page shows the link instead.

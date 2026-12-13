@@ -72,8 +72,8 @@ Load them with `{% load ithibati %}`.
 ## System checks
 
 `ithibati.E001`
-: Outside `DEBUG`, for accounts named by address: the mail backend keeps mail on the machine,
-  or `DEFAULT_FROM_EMAIL` is Django's default. Nobody could join.
+: A deploy check, outside `DEBUG`, for accounts named by address: the mail backend keeps mail
+  on the machine, or `DEFAULT_FROM_EMAIL` is Django's default. Nobody could join.
 
 `ithibati.E002`
 : Accounts lack the identifier that `USERNAME_FIELD` names, so the mode changed after they

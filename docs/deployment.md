@@ -13,7 +13,7 @@ Accounts that lost their passkeys sign in with a recovery code and add a new one
 
 With accounts named by address, people join through mailed links.
 Configure a mail server and `DEFAULT_FROM_EMAIL` before the first invitation.
-Outside `DEBUG`, the system check `ithibati.E001` reports them when they are missing.
+`manage.py check --deploy` reports them as `ithibati.E001` when they are missing.
 See [Addresses and mail](mail.md).
 
 ## Cache
