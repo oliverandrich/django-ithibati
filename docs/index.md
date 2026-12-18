@@ -2,6 +2,12 @@
 ```
 
 ```{toctree}
+:hidden:
+
+Home <self>
+```
+
+```{toctree}
 :caption: Guides
 :maxdepth: 2
 :hidden:
@@ -26,7 +32,7 @@ api
 ```
 
 ```{toctree}
-:caption: Background
+:caption: Project
 :maxdepth: 2
 :hidden:
 

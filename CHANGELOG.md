@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The docs sidebar has a Home entry that leads back to the start page.
+  Its third group is called Project instead of Background.
+
 ## 0.1.2 (2026-12-13)
 
 - `ithibati.E001` is a deploy check, like Django's `mail.E001`.
