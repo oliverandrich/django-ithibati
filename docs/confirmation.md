@@ -20,8 +20,7 @@ from ithibati.confirmation import confirmation_required
 
 
 @confirmation_required
-def delete_account(request):
-    ...
+def delete_account(request): ...
 ```
 
 The decorator also requires a sign-in, as `login_required` does.

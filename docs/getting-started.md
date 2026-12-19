@@ -113,7 +113,11 @@ from ithibati.validators import UsernameValidator
 
 class User(AbstractUser):
     username = models.CharField(
-        "username", max_length=30, unique=True, null=True, blank=True,
+        "username",
+        max_length=30,
+        unique=True,
+        null=True,
+        blank=True,
         validators=[UsernameValidator()],
     )
     email = models.EmailField("email address", unique=True, null=True, blank=True)
