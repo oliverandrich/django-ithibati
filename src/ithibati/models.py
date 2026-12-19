@@ -130,7 +130,8 @@ class Invitation(models.Model):
     # The account's address when accounts are named by their address; empty, the invitee
     # chooses a username.
     identifier = models.CharField(max_length=254, blank=True)
-    invited_by = models.ForeignKey(
+    # settings.AUTH_USER_MODEL is Any to ty, which then also matches the deprecated overload.
+    invited_by = models.ForeignKey(  # ty: ignore[deprecated]
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,

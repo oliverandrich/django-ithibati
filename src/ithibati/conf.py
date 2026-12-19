@@ -4,7 +4,7 @@ ORIGIN is required. Every other key has a default.
 """
 
 from datetime import timedelta
-from typing import Any
+from typing import Any, cast
 from urllib.parse import urlsplit
 
 from django.conf import settings
@@ -83,11 +83,16 @@ def base_template() -> str:
     return _get("BASE_TEMPLATE")
 
 
+def username_field() -> str:
+    """The name of the user model's identifying field, its USERNAME_FIELD."""
+    # Django leaves USERNAME_FIELD to the subclass, so django-stubs omits it on AbstractBaseUser.
+    return cast(str, get_user_model().USERNAME_FIELD)  # ty: ignore[invalid-attribute-access]
+
+
 def identifier() -> str:
     """ "email" when the user model's USERNAME_FIELD is an EmailField, else "username".
 
     The model decides, so no setting can contradict it.
     """
-    user_model = get_user_model()
-    field = user_model._meta.get_field(user_model.USERNAME_FIELD)
+    field = get_user_model()._meta.get_field(username_field())
     return "email" if isinstance(field, models.EmailField) else "username"

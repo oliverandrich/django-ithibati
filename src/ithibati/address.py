@@ -85,11 +85,11 @@ def confirm(user, token: object) -> tuple[str, bool]:
         refused = refusal(account, pending.address)
         if refused:
             raise AddressError(refused)
-        setattr(account, get_user_model().USERNAME_FIELD, pending.address)
+        setattr(account, conf.username_field(), pending.address)
         try:
             # Another account may take the address between the check and the write.
             with transaction.atomic():
-                account.save(update_fields=[get_user_model().USERNAME_FIELD])
+                account.save(update_fields=[conf.username_field()])
         except IntegrityError:
             raise AddressError(identifier_errors(pending.address)[0]) from None
         pending.delete()
