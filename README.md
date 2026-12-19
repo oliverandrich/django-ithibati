@@ -8,6 +8,8 @@
 [![License](https://img.shields.io/pypi/l/django-ithibati)](https://github.com/oliverandrich/django-ithibati/blob/main/LICENSE)
 [![Django versions](https://img.shields.io/pypi/frameworkversions/django/django-ithibati)](https://pypi.org/project/django-ithibati/)
 [![Python versions](https://img.shields.io/pypi/pyversions/django-ithibati)](https://pypi.org/project/django-ithibati/)
+[![Downloads](https://static.pepy.tech/badge/django-ithibati)](https://pepy.tech/project/django-ithibati)
+[![Downloads/month](https://static.pepy.tech/badge/django-ithibati/month)](https://pepy.tech/project/django-ithibati)
 
 Passkey-only accounts for Django. People sign in with a passkey, keep recovery codes for a lost
 device and join through invitations. Every password is unusable.
