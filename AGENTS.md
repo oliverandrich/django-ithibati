@@ -86,7 +86,8 @@ Code must not use syntax or APIs newer than the oldest of each.
 
 Run ruff and ty through `uv run` or `mise run check`, never bare.
 A bare `ruff` or `ty` resolves through `PATH` and can be another version than `uv.lock` pins.
-Types come from django-types; ty runs without a Django plugin.
+Types come from django-stubs; ty runs without a Django plugin.
+django-stubs omits `USERNAME_FIELD` on `AbstractBaseUser`, so package code reads it through `conf.username_field()`.
 
 ## Tests
 

@@ -13,7 +13,7 @@ class User(AbstractUser):
     """
 
     # Nullable, unlike AbstractUser's: only the field USERNAME_FIELD names holds a value.
-    username = models.CharField(  # ty: ignore[incompatible-attribute-override]
+    username = models.CharField(
         "username",
         max_length=30,
         unique=True,
@@ -21,9 +21,7 @@ class User(AbstractUser):
         blank=True,
         validators=[UsernameValidator()],
     )
-    email = models.EmailField(  # ty: ignore[incompatible-attribute-override]
-        "email address", unique=True, null=True, blank=True
-    )
+    email = models.EmailField("email address", unique=True, null=True, blank=True)
 
     USERNAME_FIELD = "email" if settings.DEMO_IDENTIFIER == "email" else "username"
     EMAIL_FIELD = "email"
@@ -37,4 +35,5 @@ class User(AbstractUser):
     def clean(self) -> None:
         super().clean()
         # AbstractUser.clean() turns a missing address into "", which a second account repeats.
-        self.email = self.email or None
+        # django-stubs keeps AbstractUser's non-null type for the field.
+        self.email = self.email or None  # ty: ignore[invalid-assignment]

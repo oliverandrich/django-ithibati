@@ -50,7 +50,7 @@ def check_identifiers(app_configs, databases=None, **kwargs) -> list[Error]:
     if not databases:
         return []
     user_model = get_user_model()
-    field = user_model.USERNAME_FIELD
+    field = conf.username_field()
     empty = Q(**{f"{field}__isnull": True}) | Q(**{field: ""})
     # migrate runs the checks first; a pending migration may create the column or fill it.
     ready = [alias for alias in databases if not _pending(alias)]

@@ -15,7 +15,7 @@ def account_form(identifier: object) -> forms.ModelForm:
     Built per call: USERNAME_FIELD names the field, and a project may set it at setup.
     """
     user_model = get_user_model()
-    field = user_model.USERNAME_FIELD
+    field = conf.username_field()
     form_class = forms.modelform_factory(user_model, fields=[field])
     form = form_class({field: identifier})
     # A model whose identifier fields are nullable, one per mode, still needs this one.

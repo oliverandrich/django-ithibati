@@ -1,7 +1,7 @@
 import json
 from datetime import timedelta
 
-from django.contrib.auth import SESSION_KEY, get_user_model
+from django.contrib.auth import SESSION_KEY
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -10,9 +10,9 @@ from model_bakery import baker
 from ithibati.models import Invitation, Passkey, RecoveryCode, digest
 from ithibati.testing import SoftAuthenticator
 from tests.accounts import account
+from tests.testapp.models import User
 
 RP_ID, ORIGIN = "testserver", "https://testserver"
-User = get_user_model()
 
 
 def invitation(token="token-1", **fields) -> Invitation:

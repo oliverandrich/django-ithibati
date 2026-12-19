@@ -3,7 +3,6 @@
 import io
 import re
 
-from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.management import call_command
 from playwright.sync_api import expect
@@ -12,8 +11,7 @@ from ithibati import address
 from ithibati.models import Invitation, Passkey, RecoveryCode, digest
 from tests.accounts import AddressedTests, account
 from tests.browser import BrowserTestCase
-
-User = get_user_model()
+from tests.testapp.models import User
 
 
 class PasskeyBrowserTest(BrowserTestCase):

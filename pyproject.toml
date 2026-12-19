@@ -37,7 +37,7 @@ Changelog = "https://github.com/oliverandrich/django-ithibati/blob/main/CHANGELO
 
 [dependency-groups]
 dev = [
-    "django-types>=0.24.0",
+    "django-stubs>=6.0.2",
     "model-bakery>=1.20",
     "playwright>=1.65",
     "psycopg[binary]>=3.2",
@@ -68,6 +68,9 @@ exclude = ["*.test.mjs"]
 exclude = ["AGENTS.md", "CLAUDE.md"]
 
 # ty
+[tool.ty.src]
+exclude = ["**/migrations"]
+
 [tool.ty.terminal]
 # deprecated and unused-ignore-comment are warnings, and a warning alone exits 0.
 error-on-warning = true
