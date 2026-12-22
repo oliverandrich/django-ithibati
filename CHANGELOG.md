@@ -2,17 +2,24 @@
 
 ## Unreleased
 
-- The docs sidebar has a Home entry that leads back to the start page.
-  Its third group is called Project instead of Background.
-- Accounts with a UUID as primary key can sign in and confirm.
-  The session took no UUID, so both ended in an error.
-- Signing out on all devices leads to `LOGIN_URL` when `LOGOUT_REDIRECT_URL` is not set.
-  It answered with a 500 after the sessions had ended.
-- `ithibati.E002` skips databases that a router keeps the user model out of.
-  `migrate --database` failed there for lack of the table.
-- Withdrawn invitations count towards `INVITATIONS_PER_DAY`.
-  They keep their row until they expire, with the new field `Invitation.withdrawn_at`.
+### 💥 Breaking Changes
+- **The migration `0004_invitation_withdrawn_at` adds a field to `Invitation`.**
   Run `migrate` after the update.
+
+### 🐛 Bug Fixes
+- **Accounts with a UUID as primary key can sign in and confirm.**
+  The session took no UUID, so both ended in an error.
+- **Signing out on all devices leads to `LOGIN_URL` when `LOGOUT_REDIRECT_URL` is not set.**
+  It answered with a 500 after the sessions had ended.
+- **`ithibati.E002` skips databases that a router keeps the user model out of.**
+  `migrate --database` failed there for lack of the table.
+- **Withdrawn invitations count towards `INVITATIONS_PER_DAY`.**
+  Withdrawing deleted the row, so the limit could be passed.
+  The row now stays until it expires, with the new field `Invitation.withdrawn_at`.
+
+### 📚 Documentation
+- **The docs sidebar has a Home entry that leads back to the start page.**
+  Its third group is called Project instead of Background.
 
 ## 0.1.2 (2026-12-13)
 

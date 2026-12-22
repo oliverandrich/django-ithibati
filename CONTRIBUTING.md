@@ -34,7 +34,9 @@ CREATEDB privilege. Set `POSTGRES_HOST`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `
 - Write a failing test first, then the change.
 - Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages.
 - After adding or changing a text, run `mise run messages` and translate the new entries.
-- Add a line to the `## Unreleased` section of `CHANGELOG.md` for every user-visible change.
+- Add an entry to the `## Unreleased` section of `CHANGELOG.md` for every user-visible change.
+  Entries are grouped under `### 💥 Breaking Changes`, `### 🚀 Features`, `### ⚠️ Deprecations`,
+  `### 🐛 Bug Fixes` and `### 📚 Documentation`. A bold sentence names the change; details follow.
 
 ## Releases
 
