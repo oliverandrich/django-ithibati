@@ -29,6 +29,7 @@
 - **A new address is stored without the spaces around it.**
   A registration ignores them as well when it compares the address with the invitation's.
 - **The link from the sign-in page to the recovery page keeps `next`.**
+- **Pages with recovery codes or an invitation link send `Cache-Control: no-store`.**
 
 ### 📚 Documentation
 - **The docs sidebar has a Home entry that leads back to the start page.**

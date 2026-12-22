@@ -15,6 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from webauthn import (
     generate_authentication_options,
@@ -216,6 +217,7 @@ def registration_options(request: HttpRequest) -> HttpResponse:
     return _creation_options(request, "registration", user_id=handle, user_name=str(username))
 
 
+@never_cache
 @require_POST
 def registration(request: HttpRequest) -> JsonResponse:
     verified = _verify_creation(request, "registration", json_body(request).get("credential"))
@@ -282,6 +284,7 @@ def _code_page(
     return render(request, template, context)
 
 
+@never_cache
 def recover(request: HttpRequest) -> HttpResponse:
     """Signs in with a recovery code; a plain form, since signing in changes the whole page."""
     return _code_page(
@@ -295,6 +298,7 @@ def _may(request: HttpRequest, permission: str) -> bool:
     return bool(has_perm and has_perm(permission))
 
 
+@never_cache
 @login_required
 def invitations(request: HttpRequest) -> HttpResponse:
     form = InvitationForm(request.POST or None)
@@ -339,6 +343,7 @@ def withdraw_invitation(request: HttpRequest, pk: int) -> HttpResponse:
     return redirect("ithibati:invitations")
 
 
+@never_cache
 @login_required
 def confirm_page(request: HttpRequest) -> HttpResponse:
     """Confirms the signed-in account with a passkey, or here with a recovery code."""
@@ -360,6 +365,7 @@ def confirmation(request: HttpRequest) -> JsonResponse:
     return JsonResponse({"redirect": _next_url(request, body.get("next"))})
 
 
+@never_cache
 @confirmation_required
 def recovery_codes(request: HttpRequest) -> HttpResponse:
     context: dict[str, Any] = {"base_template": conf.base_template()}
