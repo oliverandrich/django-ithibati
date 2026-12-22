@@ -59,7 +59,7 @@ Accounts with the invitation permissions, such as superusers, see and withdraw e
 ## Confirmations
 
 A session alone does not unlock security changes.
-New recovery codes, a new passkey and a new address ask for a recent confirmation.
+New recovery codes, a new address, and adding or deleting a passkey ask for a recent confirmation.
 A passkey or a recovery code confirms; the session stores the time and the account.
 A sign-in with a passkey confirms as well, since it is the same assertion.
 The admin asks for one as well and renews it with each request.

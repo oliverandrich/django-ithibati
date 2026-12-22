@@ -46,6 +46,7 @@ class PasskeysPageTest(TestCase):
 
     def test_another_account_s_passkey_is_out_of_reach(self):
         other = baker.make(Passkey)
+        self.confirmed()
         self.assertEqual(
             self.client.post(
                 reverse("ithibati:rename_passkey", args=[other.pk]), {"label": "x"}
@@ -59,10 +60,23 @@ class PasskeysPageTest(TestCase):
 
     def test_delete_one_of_two(self):
         enrol(self.user)
+        self.confirmed()
         self.client.post(reverse("ithibati:delete_passkey", args=[self.passkey.pk]))
         self.assertEqual(Passkey.objects.filter(user=self.user).count(), 1)
 
+    def test_deleting_needs_a_recent_confirmation(self):
+        enrol(self.user)
+        response = self.client.post(reverse("ithibati:delete_passkey", args=[self.passkey.pk]))
+        # Back to the list, since the deletion itself takes a POST only.
+        self.assertRedirects(
+            response,
+            "/account/confirm/?next=/account/passkeys/",
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(Passkey.objects.filter(user=self.user).count(), 2)
+
     def test_the_last_passkey_stays(self):
+        self.confirmed()
         response = self.client.post(reverse("ithibati:delete_passkey", args=[self.passkey.pk]))
         self.assertContains(response, "last passkey")
         self.assertTrue(Passkey.objects.filter(pk=self.passkey.pk).exists())

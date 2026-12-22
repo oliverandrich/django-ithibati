@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### 💥 Breaking Changes
+- **Deleting a passkey needs a recent confirmation, like adding one.**
+  A stolen session could delete every passkey but the last.
+  Without a confirmation, the request leads to the confirm page and back to the list of passkeys.
 - **The migration `0004_invitation_withdrawn_at` adds a field to `Invitation`.**
   Run `migrate` after the update.
 

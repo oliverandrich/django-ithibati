@@ -395,6 +395,9 @@ def rename_passkey(request: HttpRequest, pk: int) -> HttpResponse:
 @login_required
 @require_POST
 def delete_passkey(request: HttpRequest, pk: int) -> HttpResponse:
+    if not is_recent(request):
+        # confirmation_required would lead back to this URL, which answers a GET with a 405.
+        return redirect(_passkeys_after_confirmation())
     with transaction.atomic():
         # The account lock keeps two deletions at once from removing the last two passkeys.
         get_user_model().objects.select_for_update().get(pk=request.user.pk)
@@ -405,9 +408,14 @@ def delete_passkey(request: HttpRequest, pk: int) -> HttpResponse:
     return redirect("ithibati:passkeys")
 
 
+def _passkeys_after_confirmation() -> str:
+    return confirm_url(reverse("ithibati:passkeys"))
+
+
 def _confirmation_missing() -> JsonResponse:
-    redirect_to = confirm_url(reverse("ithibati:passkeys"))
-    return JsonResponse({"error": "confirmation_required", "redirect": redirect_to}, status=403)
+    return JsonResponse(
+        {"error": "confirmation_required", "redirect": _passkeys_after_confirmation()}, status=403
+    )
 
 
 @login_required

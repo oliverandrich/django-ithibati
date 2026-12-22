@@ -52,8 +52,9 @@ A person who holds the list of codes therefore passes them; keep the list as saf
 ## In ithibati
 
 ithibati's own pages use the decorator for new recovery codes and a new address.
-Adding a passkey asks for a confirmation too.
-Its JSON endpoint answers 403 with the confirm page's URL, and the script goes there.
+Adding and deleting a passkey ask for a confirmation too.
+After the confirmation, deleting starts again from the list of passkeys.
+The JSON endpoint for adding answers 403 with the confirm page's URL, and the script goes there.
 
 The admin site of `ithibati.apps.AdminConfig` needs a confirmation for every page.
 Each admin request renews it, so it ends after `CONFIRMATION_SECONDS` without a request.

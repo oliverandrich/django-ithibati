@@ -9,6 +9,7 @@ from playwright.sync_api import expect
 
 from ithibati import address
 from ithibati.models import Invitation, Passkey, RecoveryCode, digest
+from ithibati.testing import enrol
 from tests.accounts import AddressedTests, account
 from tests.browser import BrowserTestCase
 from tests.testapp.models import User
@@ -121,6 +122,20 @@ class PasskeyBrowserTest(BrowserTestCase):
         self.page.click("[data-passkey-add] button")
         self.page.locator("input[name=label]").nth(1).wait_for()
         self.assertEqual(Passkey.objects.filter(user=user).count(), 2)
+
+    def test_delete_a_passkey_after_a_confirmation(self):
+        user = account()
+        self.holds_passkey_of(user)
+        enrol(user)
+        self.recover_with_a_code(user)
+        self.page.goto(self.url("/account/passkeys/"))
+        self.page.locator("form[action$='/delete/'] button").last.click()
+        self.page.wait_for_url("**/account/confirm/**")
+        self.page.click("[data-passkey-sign-in] button")
+        self.page.wait_for_url(self.url("/account/passkeys/"))
+        self.page.locator("form[action$='/delete/'] button").last.click()
+        expect(self.page.locator("input[name=label]")).to_have_count(1)
+        self.assertEqual(Passkey.objects.filter(user=user).count(), 1)
 
     def test_a_press_without_a_connection_shows_a_message(self):
         self.without_autofill()
