@@ -2,6 +2,7 @@
 
 import json
 import os
+from collections.abc import Callable
 from typing import Any
 
 from django.conf import settings
@@ -129,6 +130,14 @@ def _verify_creation(request: HttpRequest, purpose: str, credential: Any):
         return None
 
 
+def _asserted_account(request: HttpRequest, credential: Any):
+    """The account whose passkey signed the open challenge, or None. Spends the challenge."""
+    challenge = _take_challenge(request, "authentication")
+    if not challenge:
+        return None
+    return authenticate(request, credential=credential, challenge=challenge)
+
+
 def login_page(request: HttpRequest) -> HttpResponse:
     context = {
         "base_template": conf.base_template(),
@@ -152,10 +161,7 @@ def authentication_options(request: HttpRequest) -> HttpResponse:
 @require_POST
 def authentication(request: HttpRequest) -> JsonResponse:
     body = json_body(request)
-    challenge = _take_challenge(request, "authentication")
-    user = None
-    if challenge:
-        user = authenticate(request, credential=body.get("credential"), challenge=challenge)
+    user = _asserted_account(request, body.get("credential"))
     if user is None:
         return _refused("passkey_refused")
     login(request, user)
@@ -252,23 +258,35 @@ def registration(request: HttpRequest) -> JsonResponse:
     )
 
 
-def recover(request: HttpRequest) -> HttpResponse:
-    """Signs in with a recovery code; a plain form, since signing in changes the whole page."""
+def _code_page(
+    request: HttpRequest, template: str, accept: Callable[[Any], None], account=None
+) -> HttpResponse:
+    """A page whose form takes a recovery code; `accept` receives the account of a valid one.
+
+    With `account`, only its codes count.
+    """
     form = RecoveryForm(request.POST or None)
     next_url = request.POST.get("next") or request.GET.get("next", "")
     context = {"base_template": conf.base_template(), "form": form, "next": next_url}
     if request.method == "POST" and form.is_valid():
-        user, fresh = RecoveryCode.redeem(form.cleaned_data["code"])
+        user, fresh = RecoveryCode.redeem(form.cleaned_data["code"], user=account)
         if user is None:
             form.add_error("code", _("This code is not valid or was already used."))
         else:
-            login(request, user, backend=BACKEND)
+            accept(user)
             if not fresh:
                 return redirect(_next_url(request, next_url))
             # The last code is spent; the new set is shown once, here.
             context["recovery_codes"] = fresh
             context["continue_url"] = _next_url(request, next_url)
-    return render(request, "ithibati/recover.html", context)
+    return render(request, template, context)
+
+
+def recover(request: HttpRequest) -> HttpResponse:
+    """Signs in with a recovery code; a plain form, since signing in changes the whole page."""
+    return _code_page(
+        request, "ithibati/recover.html", lambda user: login(request, user, backend=BACKEND)
+    )
 
 
 def _may(request: HttpRequest, permission: str) -> bool:
@@ -324,30 +342,16 @@ def withdraw_invitation(request: HttpRequest, pk: int) -> HttpResponse:
 @login_required
 def confirm_page(request: HttpRequest) -> HttpResponse:
     """Confirms the signed-in account with a passkey, or here with a recovery code."""
-    form = RecoveryForm(request.POST or None)
-    next_url = request.POST.get("next") or request.GET.get("next", "")
-    context = {"base_template": conf.base_template(), "form": form, "next": next_url}
-    if request.method == "POST" and form.is_valid():
-        user, fresh = RecoveryCode.redeem(form.cleaned_data["code"], user=request.user)
-        if user is None:
-            form.add_error("code", _("This code is not valid or was already used."))
-        else:
-            confirm(request)
-            if not fresh:
-                return redirect(_next_url(request, next_url))
-            context["recovery_codes"] = fresh
-            context["continue_url"] = _next_url(request, next_url)
-    return render(request, "ithibati/confirm.html", context)
+    return _code_page(
+        request, "ithibati/confirm.html", lambda _user: confirm(request), account=request.user
+    )
 
 
 @login_required
 @require_POST
 def confirmation(request: HttpRequest) -> JsonResponse:
     body = json_body(request)
-    challenge = _take_challenge(request, "authentication")
-    user = None
-    if challenge:
-        user = authenticate(request, credential=body.get("credential"), challenge=challenge)
+    user = _asserted_account(request, body.get("credential"))
     if user is None:
         return _refused("passkey_refused")
     if user.pk != request.user.pk:
