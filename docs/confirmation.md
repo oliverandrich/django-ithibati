@@ -1,19 +1,6 @@
 # Sensitive views
 
-A sign-in opens a session, and Django keeps it for two weeks by default.
-Whoever holds that session acts as the account: a stolen cookie, a borrowed laptop, an unlocked phone.
-For most pages that is the point of a session.
-A few actions should need more: whatever takes over an account, locks its owner out or cannot be undone.
-
-`confirmation_required` adds that step.
-A view with it asks for the account's passkey again, unless the session confirmed one within
-`CONFIRMATION_SECONDS`, five minutes by default.
-The holder of a stolen session has no passkey, so these views stay closed to them.
-
-The decorator is optional.
-Views without it stay as `login_required` leaves them; a project marks only the views that need it.
-
-## Using it
+`confirmation_required` asks for the account's passkey again before a view runs:
 
 ```python
 from ithibati.confirmation import confirmation_required
@@ -23,10 +10,23 @@ from ithibati.confirmation import confirmation_required
 def delete_account(request): ...
 ```
 
+A confirmation counts for `CONFIRMATION_SECONDS`, five minutes by default.
+Within that time, other views with the decorator pass without asking.
 The decorator also requires a sign-in, as `login_required` does.
 For a class-based view, wrap it with `method_decorator(confirmation_required, name="dispatch")`.
 
-Good candidates:
+The confirm page returns to the view's URL with a GET.
+A view that takes only a POST answers that with a 405.
+Put the decorator on the page that shows the form as well, so the confirmation comes first.
+It can still run out while the form is open; the person then starts again from that page.
+
+## Which views need it
+
+Django keeps a session for two weeks by default.
+Whoever holds it acts as the account, such as with a stolen cookie or an unlocked laptop.
+Once the last confirmation has run out, that session no longer opens views with the decorator.
+
+Mark the views that take over an account, lock its owner out or cannot be undone:
 
 - Deleting the account or its data.
 - Changing how the account signs in or where its mail goes.

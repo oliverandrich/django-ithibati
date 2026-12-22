@@ -66,9 +66,9 @@ The admin asks for one as well and renews it with each request.
 
 ## Signing out everywhere
 
-Django stores a hash of the password field in each session.
-Signing out everywhere sets a new unusable password, which changes that hash.
-Django then refuses every other session of the account, without a list of sessions.
+Signing out everywhere changes the account's unusable password.
+Django then refuses every session of the account, without a list of sessions.
+See [Signing out everywhere](sessions.md#how-it-works).
 
 ## Scope
 
@@ -84,6 +84,17 @@ It leaves out these, on purpose:
 
 ithibati supports Python 3.12 to 3.15 and Django 5.2, 6.0 and 6.1.
 CI runs the suite on each Python version with SQLite, and on PostgreSQL 15 and 19.
+The browser tests run the ceremonies in Chromium with a virtual authenticator.
+
+### Public API
+
+The public API is every name in the [API reference](api.md), the `ITHIBATI` settings,
+the URL names, and the templates with their blocks and context.
+Before 1.0, a minor release may break it, but from 0.2.0 on never without notice.
+The minor release before announces each breaking change in the changelog.
+Where the code can detect the old use, that release also emits a `DeprecationWarning`.
+A patch release breaks nothing.
+Dropping a Python, Django or PostgreSQL version after its upstream end of life is not a breaking change.
 
 ### Databases
 
@@ -95,4 +106,3 @@ The unique constraint therefore fails on them.
 
 `RecoveryCode.redeem()` locks the account row with `select_for_update()`.
 On SQLite this is a no-op; SQLite serialises writes on its own.
-The browser tests run the ceremonies in Chromium with a virtual authenticator.

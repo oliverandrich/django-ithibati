@@ -16,6 +16,7 @@ getting-started
 templates
 javascript
 confirmation
+sessions
 mail
 rate-limits
 testing

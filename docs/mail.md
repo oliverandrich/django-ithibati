@@ -59,26 +59,3 @@ Override that one template to give every mail your frame:
 ```
 
 The invitation also has a block `intro` for its first sentence.
-
-## MJML
-
-ithibati depends on no MJML package.
-With [django-mjml](https://github.com/liminspace/django-mjml), a project's `base.html` can wrap the blocks in MJML.
-An untested sketch:
-
-```django
-{% load mjml %}
-{% mjml %}
-<mjml>
-  <mj-body>
-    <mj-section>
-      <mj-column>
-        <mj-text>{% block header %}{{ site_name }}{% endblock %}</mj-text>
-        <mj-text>{% block content %}{% endblock %}</mj-text>
-        <mj-text>{% block footer %}{% endblock %}</mj-text>
-      </mj-column>
-    </mj-section>
-  </mj-body>
-</mjml>
-{% endmjml %}
-```

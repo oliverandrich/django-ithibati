@@ -36,26 +36,3 @@ AddressRequest.objects.expired().delete()
 
 Accepted invitations stay as the record of who invited whom.
 A withdrawn invitation stops working at once; its row stays until it expires.
-
-## Signing out everywhere
-
-`/account/passkeys/` offers to sign out on all devices, this one included.
-A person uses it after losing a device or signing in on a machine that is not theirs.
-
-Django ties every session to the account's password field.
-`login()` stores an HMAC of that field in the session, under `_auth_user_hash`.
-Loading `request.user` computes the HMAC again from the stored account and compares the two.
-A session whose HMAC no longer matches is flushed, and the request is anonymous.
-This is how a password change signs out other devices; see Django's
-[session invalidation on password change](https://docs.djangoproject.com/en/stable/topics/auth/default/#session-invalidation-on-password-change).
-
-ithibati's accounts have no password, but the field is not empty.
-It holds an unusable password: `!` followed by random characters, which no input can match.
-Signing out everywhere writes a new unusable password.
-The HMAC changes, so every session of the account ends at its next request.
-Passkeys and recovery codes stay as they are, and the account still has no password.
-The sessions need no lookup in the session store, so this works with every `SESSION_ENGINE`.
-
-The signal `ithibati.signals.signed_out_everywhere` follows, with the account as `user`.
-Connections that outlive a request, such as server-sent event streams, check no session hash.
-A project closes them in a receiver of that signal.

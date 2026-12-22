@@ -34,6 +34,9 @@
 ### 📚 Documentation
 - **The docs sidebar has a Home entry that leads back to the start page.**
   Its third group is called Project instead of Background.
+- **The guides show the use first and move reasons and internals to the end.**
+  "Signing out everywhere" is a guide of its own, with a receiver for its signal.
+- **The design page says what counts as public API and how breaking changes are announced.**
 
 ## 0.1.2 (2026-12-13)
 
