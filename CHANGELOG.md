@@ -26,6 +26,9 @@
 - **A pressed passkey button shows a message when the server cannot be reached.**
   The same holds for an answer that is no JSON, such as Django's CSRF page,
   and for a browser without the passkey API.
+- **The sign-in button is disabled until a press works.**
+  A press before the script ran did nothing. One before the autofill options arrived could end in
+  "This passkey was not accepted".
 - **A new address is stored without the spaces around it.**
   A registration ignores them as well when it compares the address with the invitation's.
 - **The link from the sign-in page to the recovery page keeps `next`.**

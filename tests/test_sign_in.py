@@ -33,6 +33,14 @@ class SignInTest(TestCase):
         self.assertContains(page, 'autocomplete="username webauthn"')
         self.assertContains(page, "data-passkey-sign-in")
 
+    def test_the_button_is_disabled_until_the_script_mounts_it(self):
+        # A press before that would do nothing.
+        self.client.force_login(self.user)
+        for name in ("ithibati:login", "ithibati:confirm"):
+            with self.subTest(page=name):
+                page = self.client.get(reverse(name)).content.decode()
+                self.assertRegex(page, r"<button[^>]*data-passkey-button[^>]*\sdisabled[\s>]")
+
     def test_addressed_accounts_sign_in_with_an_address_field(self):
         with addressed():
             for name in ("ithibati:login", "ithibati:invite"):

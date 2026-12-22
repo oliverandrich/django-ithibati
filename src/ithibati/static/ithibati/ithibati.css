@@ -154,13 +154,15 @@
   text-decoration: none;
   border-radius: var(--ithibati-radius);
   cursor: pointer;
+  /* For the buttons that a script unlocks: the sign-in button and Continue. */
+  transition: opacity 0.15s;
 }
 
 :where(.ithibati-button:hover) {
   filter: brightness(1.08);
 }
 
-:where(.ithibati-button[aria-disabled="true"]) {
+:where(.ithibati-button[aria-disabled="true"], .ithibati-button:disabled) {
   opacity: 0.5;
   filter: none;
   cursor: not-allowed;

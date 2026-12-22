@@ -32,10 +32,12 @@ const browser = () => ({
 const REFUSALS = new Set(["NotAllowedError", "NotSupportedError"]);
 
 // One sign-in attempt. mediation is "conditional" for autofill and "optional" for the button.
+// deps.answered, if any, runs once the request for the options has ended, whatever came of it.
 export async function signIn(element, mediation, signal, deps = browser()) {
   const { dataset } = element;
   const message = element.querySelector("[data-passkey-message]");
   const options = await postJson(deps.fetch, dataset, dataset.optionsUrl, {});
+  deps.answered?.();
   if (!options.ok) {
     // Autofill starts with the page, before the person pressed anything.
     if (mediation !== "conditional") message.textContent = dataset.failed;
@@ -72,25 +74,41 @@ function firstMount(element) {
   return true;
 }
 
-function start(element, mediation) {
+function start(element, mediation, answered) {
   pending.get(element)?.abort();
   const controller = new AbortController();
   pending.set(element, controller);
-  signIn(element, mediation, controller.signal);
+  signIn(element, mediation, controller.signal, { ...browser(), answered });
+}
+
+// How long the button waits for the autofill options before it works without them.
+const READY_MS = 3000;
+
+async function offersAutofill(element) {
+  // Autofill needs a field that offers passkeys; a confirmation page has none.
+  const field = element.querySelector('input[autocomplete~="webauthn"]');
+  const api = globalThis.PublicKeyCredential;
+  if (!field || !api?.parseRequestOptionsFromJSON) return false;
+  try {
+    return Boolean(await api.isConditionalMediationAvailable?.());
+  } catch {
+    return false;
+  }
 }
 
 // Offers passkeys in the username field's autofill and on the button.
 export async function mountSignIn(element) {
   if (!firstMount(element)) return;
-  element.querySelector("[data-passkey-button]").addEventListener("click", () => {
-    start(element, "optional");
-  });
-  // Autofill needs a field that offers passkeys; a confirmation page has none.
-  const field = element.querySelector('input[autocomplete~="webauthn"]');
-  const api = globalThis.PublicKeyCredential;
-  if (field && api?.parseRequestOptionsFromJSON && (await api.isConditionalMediationAvailable?.())) {
-    start(element, "conditional");
-  }
+  const button = element.querySelector("[data-passkey-button]");
+  button.addEventListener("click", () => start(element, "optional"));
+  const ready = () => (button.disabled = false);
+  // The session holds one challenge. Autofill options that reach the server after the button's
+  // would replace its challenge, so the button stays disabled until they have an answer.
+  button.disabled = true;
+  setTimeout(ready, READY_MS);
+  // A press after the timeout may have started an attempt meanwhile; autofill would abort it.
+  if ((await offersAutofill(element)) && !pending.has(element)) start(element, "conditional", ready);
+  else ready();
 }
 
 export function unmountSignIn(element) {
