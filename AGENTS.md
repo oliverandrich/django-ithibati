@@ -80,6 +80,14 @@ Its links point to Read the Docs, so they work on GitHub and PyPI.
 `mise run build-docs` builds with `-W`, as the CI job does.
 `mise run serve-docs` rebuilds on change.
 
+A guide in `docs/` follows these rules, as in django-pg-sse:
+
+- A section shows the use first; limits and errors follow.
+- Common cases come first; edge cases close the guide. A rare edge case gets no complex recipe.
+- Reasons and internals belong at the end of a guide or in `design.md`.
+- Each sentence answers a question the reader has at that point.
+- A promise names its condition in the same sentence, and every term is unambiguous.
+
 ## Supported versions
 
 Python 3.12 to 3.15 and Django 5.2, 6.0 and 6.1, as `tox.ini` lists them.

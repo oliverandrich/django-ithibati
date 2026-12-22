@@ -87,7 +87,7 @@ ithibati reads these settings of Django:
 | --- | --- |
 | `AUTH_USER_MODEL` | The accounts. An `EmailField` behind `USERNAME_FIELD` names them by address. |
 | `LOGIN_URL` | Set it to `"ithibati:login"`. |
-| `LOGIN_REDIRECT_URL` | Where a new account lands after registration. |
+| `LOGIN_REDIRECT_URL` | Where a registration leads, and a sign-in or confirmation without `next`. |
 | `LOGOUT_REDIRECT_URL` | Where signing out on all devices leads; without it, to `LOGIN_URL`. |
 | `CSRF_HEADER_NAME` | The header that `passkeys.mjs` sends, through `{% csrf_attributes %}`. |
 | `DEFAULT_FROM_EMAIL` | The sender of every mail. |
