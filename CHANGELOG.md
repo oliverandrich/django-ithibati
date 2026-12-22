@@ -16,6 +16,8 @@
 - **Withdrawn invitations count towards `INVITATIONS_PER_DAY`.**
   Withdrawing deleted the row, so the limit could be passed.
   The row now stays until it expires, with the new field `Invitation.withdrawn_at`.
+- **A malformed passkey credential or JSON body gets a 400.**
+  Some of them ended in a 500, also without a sign-in.
 
 ### 📚 Documentation
 - **The docs sidebar has a Home entry that leads back to the start page.**

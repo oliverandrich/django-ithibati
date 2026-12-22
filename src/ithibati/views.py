@@ -22,7 +22,6 @@ from webauthn import (
     verify_registration_response,
 )
 from webauthn.helpers import base64url_to_bytes, bytes_to_base64url
-from webauthn.helpers.exceptions import InvalidRegistrationResponse
 from webauthn.helpers.structs import (
     AttestationConveyancePreference,
     AuthenticatorSelectionCriteria,
@@ -32,6 +31,7 @@ from webauthn.helpers.structs import (
 )
 
 from ithibati import address, conf, mail
+from ithibati.backends import REFUSED
 from ithibati.confirmation import confirm, confirm_url, confirmation_required, is_recent
 from ithibati.forms import (
     InvitationForm,
@@ -124,7 +124,7 @@ def _verify_creation(request: HttpRequest, purpose: str, credential: Any):
             expected_rp_id=conf.rp_id(),
             expected_origin=conf.origin(),
         )
-    except (InvalidRegistrationResponse, KeyError, TypeError, ValueError):
+    except REFUSED:
         return None
 
 

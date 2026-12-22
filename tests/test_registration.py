@@ -133,10 +133,31 @@ class RegistrationTest(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertFalse(User.objects.exists())
 
+    def test_a_malformed_credential_is_refused(self):
+        for credential in ({}, {"response": "text"}, {"response": {"attestationObject": "AAAA"}}):
+            with self.subTest(credential=credential):
+                created = self.authenticator.create(self.options().json())
+                sent = {**created, **credential} if credential else {}
+                response = self.post("ithibati:registration", {"credential": sent})
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json(), {"error": "passkey_refused"})
+        self.assertFalse(User.objects.exists())
+
     def test_a_registration_without_options_is_refused(self):
         created = self.authenticator.create({"challenge": "AAAA", "user": {"id": "AAAA"}})
         response = self.post("ithibati:registration", {"credential": created})
         self.assertEqual(response.status_code, 400)
+
+
+class MalformedBodyTest(TestCase):
+    def test_a_body_that_cannot_be_read_counts_as_empty(self):
+        # Nested beyond Python's recursion limit, and half of a surrogate pair.
+        for body in ("[" * 200_000, '{"token": "\\ud800"}', "no json"):
+            with self.subTest(body=body[:20]):
+                response = self.client.post(
+                    reverse("ithibati:invitation_identifier"), body, content_type="application/json"
+                )
+                self.assertEqual(response.status_code, 400)
 
 
 class InvitePageTest(TestCase):
