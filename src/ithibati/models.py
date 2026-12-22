@@ -110,10 +110,15 @@ class RecoveryCode(models.Model):
 
 class InvitationQuerySet(models.QuerySet):
     def usable(self):
-        return self.filter(accepted_at__isnull=True, expires_at__gt=timezone.now())
+        return self.filter(
+            accepted_at__isnull=True, withdrawn_at__isnull=True, expires_at__gt=timezone.now()
+        )
 
     def expired(self):
-        """Invitations nobody accepted in time; accepted ones stay as the record."""
+        """Invitations nobody accepted in time; accepted ones stay as the record.
+
+        A withdrawn invitation expires like an open one.
+        """
         return self.filter(accepted_at__isnull=True, expires_at__lte=timezone.now())
 
     def naming(self, identifier: str):
@@ -142,6 +147,8 @@ class Invitation(models.Model):
     grants_admin = models.BooleanField(default=False)
     expires_at = models.DateTimeField()
     accepted_at = models.DateTimeField(null=True, blank=True)
+    # A withdrawn invitation keeps its row, since sent_today() counts rows.
+    withdrawn_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     objects = InvitationQuerySet.as_manager()
@@ -168,6 +175,13 @@ class Invitation(models.Model):
     @staticmethod
     def link(token: str) -> str:
         return fragment_link("ithibati:invite", token)
+
+    def withdraw(self) -> bool:
+        """Ends the link; False if it was accepted, withdrawn or expired meanwhile."""
+        # The new digest ends the link for ithibati 0.1.2 too, which ignores withdrawn_at.
+        unknown = digest(secrets.token_urlsafe(32))
+        usable = type(self).objects.all().usable().filter(pk=self.pk)
+        return bool(usable.update(withdrawn_at=timezone.now(), token_hash=unknown))
 
     @classmethod
     def sent_today(cls, user) -> int:

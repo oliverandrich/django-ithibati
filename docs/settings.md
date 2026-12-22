@@ -42,6 +42,7 @@ A link for a new address works as long.
 Default: `20`
 
 How many invitations one account may create in 24 hours.
+Withdrawn invitations count as well.
 
 ### `ADDRESS_REQUESTS_PER_DAY`
 

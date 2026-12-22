@@ -10,6 +10,9 @@
   It answered with a 500 after the sessions had ended.
 - `ithibati.E002` skips databases that a router keeps the user model out of.
   `migrate --database` failed there for lack of the table.
+- Withdrawn invitations count towards `INVITATIONS_PER_DAY`.
+  They keep their row until they expire, with the new field `Invitation.withdrawn_at`.
+  Run `migrate` after the update.
 
 ## 0.1.2 (2026-12-13)
 

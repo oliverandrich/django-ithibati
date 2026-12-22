@@ -315,7 +315,8 @@ def withdraw_invitation(request: HttpRequest, pk: int) -> HttpResponse:
     pending = Invitation.objects.all().usable()
     if not _may(request, "ithibati.delete_invitation"):
         pending = pending.filter(invited_by=request.user)
-    get_object_or_404(pending, pk=pk).delete()
+    if not get_object_or_404(pending, pk=pk).withdraw():
+        raise Http404
     return redirect("ithibati:invitations")
 
 

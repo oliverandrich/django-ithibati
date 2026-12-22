@@ -35,6 +35,7 @@ AddressRequest.objects.expired().delete()
 ```
 
 Accepted invitations stay as the record of who invited whom.
+A withdrawn invitation stops working at once; its row stays until it expires.
 
 ## Signing out everywhere
 
