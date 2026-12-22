@@ -4,6 +4,8 @@
 
 - The docs sidebar has a Home entry that leads back to the start page.
   Its third group is called Project instead of Background.
+- Accounts with a UUID as primary key can sign in and confirm.
+  The session took no UUID, so both ended in an error.
 
 ## 0.1.2 (2026-12-13)
 
