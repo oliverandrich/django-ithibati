@@ -87,7 +87,8 @@ export async function mountSignIn(element) {
   });
   // Autofill needs a field that offers passkeys; a confirmation page has none.
   const field = element.querySelector('input[autocomplete~="webauthn"]');
-  if (field && (await globalThis.PublicKeyCredential?.isConditionalMediationAvailable?.())) {
+  const api = globalThis.PublicKeyCredential;
+  if (field && api?.parseRequestOptionsFromJSON && (await api.isConditionalMediationAvailable?.())) {
     start(element, "conditional");
   }
 }

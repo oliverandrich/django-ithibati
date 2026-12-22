@@ -231,16 +231,21 @@ function mountable(withAutofillField) {
   };
 }
 
-test("autofill starts only where a field offers it", async () => {
+test("autofill starts only where a field and the browser offer it", async () => {
   const fetched = [];
   globalThis.fetch = async (url) => {
     fetched.push(url);
     return new Promise(() => {}); // the ceremony never finishes in this test
   };
-  globalThis.PublicKeyCredential = { isConditionalMediationAvailable: async () => true };
+  const isConditionalMediationAvailable = async () => true;
   // Node has a navigator of its own, whose property only has a getter.
   Object.defineProperty(globalThis, "navigator", { value: { credentials: {} }, configurable: true });
   globalThis.window = { location: {} };
+  // Some browsers offer autofill but lack the parser; an attempt would show an unasked message.
+  globalThis.PublicKeyCredential = { isConditionalMediationAvailable };
+  await mountSignIn(mountable(true));
+  assert.deepEqual(fetched, [], "no autofill request without the parser");
+  globalThis.PublicKeyCredential = { isConditionalMediationAvailable, parseRequestOptionsFromJSON: (json) => json };
   await mountSignIn(mountable(false));
   assert.deepEqual(fetched, [], "no autofill request without a field");
   await mountSignIn(mountable(true));
