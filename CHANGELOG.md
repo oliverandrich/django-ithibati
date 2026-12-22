@@ -28,6 +28,7 @@
   and for a browser without the passkey API.
 - **A new address is stored without the spaces around it.**
   A registration ignores them as well when it compares the address with the invitation's.
+- **The link from the sign-in page to the recovery page keeps `next`.**
 
 ### 📚 Documentation
 - **The docs sidebar has a Home entry that leads back to the start page.**

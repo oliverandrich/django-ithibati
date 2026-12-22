@@ -146,6 +146,14 @@ class PasskeyBrowserTest(BrowserTestCase):
             "Signing in did not work. Please try again."
         )
 
+    def test_a_recovery_code_leads_to_the_page_asked_for(self):
+        code = RecoveryCode.replace_for(account())[0]
+        self.page.goto(self.url("/account/passkeys/"))
+        self.page.click("a[href^='/recover/']")
+        self.page.fill("input[name=code]", code)
+        self.page.click(".ithibati form button")
+        self.page.wait_for_url(self.url("/account/passkeys/"))
+
     def test_the_admin_opens_after_a_passkey_sign_in(self):
         self.holds_passkey_of(account(is_staff=True, is_superuser=True))
         self.page.goto(self.url("/login/"))

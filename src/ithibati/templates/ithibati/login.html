@@ -29,7 +29,7 @@
         </button>
         <p class="ithibati-error" data-passkey-message role="status"></p>
         <p class="ithibati-hint">
-            <a class="ithibati-link" href="{% url 'ithibati:recover' %}">{% translate "Sign in with a recovery code" %}</a>
+            <a class="ithibati-link" href="{% url 'ithibati:recover' %}{% if next %}?next={{ next|urlencode }}{% endif %}">{% translate "Sign in with a recovery code" %}</a>
         </p>
     </div>
 {% endblock content %}

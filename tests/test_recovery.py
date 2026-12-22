@@ -22,6 +22,10 @@ class RecoveryTest(TestCase):
     def test_the_login_page_links_to_recovery(self):
         self.assertContains(self.client.get(reverse("ithibati:login")), reverse("ithibati:recover"))
 
+    def test_the_link_to_recovery_keeps_the_next_page(self):
+        page = self.client.get(reverse("ithibati:login"), {"next": "/queue?a=1&b=2"})
+        self.assertContains(page, 'href="/recover/?next=/queue%3Fa%3D1%26b%3D2"')
+
     def test_a_code_signs_in_once(self):
         response = self.recover(self.codes[0])
         self.assertRedirects(response, "/", fetch_redirect_response=False)
