@@ -15,7 +15,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from ithibati import conf, mail
-from ithibati.forms import address_errors, identifier_errors
+from ithibati.forms import address_errors, identifier_errors, normalized_identifier
 from ithibati.models import AddressRequest, digest, fragment_link
 
 # Each request mails a typed address, so a day's requests are counted per account.
@@ -42,7 +42,7 @@ def request(user, address: str) -> AddressRequest:
     """
     if _spent(user):
         raise AddressError(_("Too many requests for a new address. Try again tomorrow."))
-    address = get_user_model().normalize_username(address)
+    address = normalized_identifier(address)
     refused = refusal(user, address)
     if refused:
         raise AddressError(refused)

@@ -2,17 +2,38 @@
 
 ## Unreleased
 
-- The docs sidebar has a Home entry that leads back to the start page.
-  Its third group is called Project instead of Background.
-- Accounts with a UUID as primary key can sign in and confirm.
-  The session took no UUID, so both ended in an error.
-- Signing out on all devices leads to `LOGIN_URL` when `LOGOUT_REDIRECT_URL` is not set.
-  It answered with a 500 after the sessions had ended.
-- `ithibati.E002` skips databases that a router keeps the user model out of.
-  `migrate --database` failed there for lack of the table.
-- Withdrawn invitations count towards `INVITATIONS_PER_DAY`.
-  They keep their row until they expire, with the new field `Invitation.withdrawn_at`.
+### 💥 Breaking Changes
+- **Deleting a passkey needs a recent confirmation, like adding one.**
+  A stolen session could delete every passkey but the last.
+  Without a confirmation, the request leads to the confirm page and back to the list of passkeys.
+- **The migration `0004_invitation_withdrawn_at` adds a field to `Invitation`.**
   Run `migrate` after the update.
+
+### 🐛 Bug Fixes
+- **Accounts with a UUID as primary key can sign in and confirm.**
+  The session took no UUID, so both ended in an error.
+- **Signing out on all devices leads to `LOGIN_URL` when `LOGOUT_REDIRECT_URL` is not set.**
+  It answered with a 500 after the sessions had ended.
+- **`ithibati.E002` skips databases that a router keeps the user model out of.**
+  `migrate --database` failed there for lack of the table.
+- **Withdrawn invitations count towards `INVITATIONS_PER_DAY`.**
+  Withdrawing deleted the row, so the limit could be passed.
+  The row now stays until it expires, with the new field `Invitation.withdrawn_at`.
+- **A malformed passkey credential or JSON body gets a 400.**
+  Some of them ended in a 500, also without a sign-in.
+- **New recovery codes replace the old ones in one transaction.**
+  An error in between left the account without codes, and two requests at once could leave two sets.
+- **A pressed passkey button shows a message when the server cannot be reached.**
+  The same holds for an answer that is no JSON, such as Django's CSRF page,
+  and for a browser without the passkey API.
+- **A new address is stored without the spaces around it.**
+  A registration ignores them as well when it compares the address with the invitation's.
+- **The link from the sign-in page to the recovery page keeps `next`.**
+- **Pages with recovery codes or an invitation link send `Cache-Control: no-store`.**
+
+### 📚 Documentation
+- **The docs sidebar has a Home entry that leads back to the start page.**
+  Its third group is called Project instead of Background.
 
 ## 0.1.2 (2026-12-13)
 

@@ -1,3 +1,4 @@
+import contextlib
 import threading
 from unittest import mock
 
@@ -21,6 +22,10 @@ class RecoveryTest(TestCase):
     def test_the_login_page_links_to_recovery(self):
         self.assertContains(self.client.get(reverse("ithibati:login")), reverse("ithibati:recover"))
 
+    def test_the_link_to_recovery_keeps_the_next_page(self):
+        page = self.client.get(reverse("ithibati:login"), {"next": "/queue?a=1&b=2"})
+        self.assertContains(page, 'href="/recover/?next=/queue%3Fa%3D1%26b%3D2"')
+
     def test_a_code_signs_in_once(self):
         response = self.recover(self.codes[0])
         self.assertRedirects(response, "/", fetch_redirect_response=False)
@@ -41,6 +46,14 @@ class RecoveryTest(TestCase):
         code = self.codes[0]
         typed = f" {code[:4].upper()}-{code[4:8]} {code[8:]} "
         self.assertEqual(self.recover(typed).status_code, 302)
+
+    def test_a_failure_while_replacing_keeps_the_old_codes(self):
+        with (
+            mock.patch("ithibati.models.digest", side_effect=RuntimeError),
+            self.assertRaises(RuntimeError),
+        ):
+            RecoveryCode.replace_for(self.user)
+        self.assertEqual(RecoveryCode.objects.filter(user=self.user).count(), 12)
 
     def test_an_unknown_code_is_refused(self):
         response = self.recover("not-a-code")
@@ -81,9 +94,25 @@ class RecoveryTest(TestCase):
 # Row locks need a database that holds them; SQLite in memory gives each thread its own database.
 @skipUnlessDBFeature("has_select_for_update")
 class ConcurrentRecoveryTest(TransactionTestCase):
+    def twice_at_once(self, call) -> list:
+        """What two threads return that run `call` at the same time."""
+        results = []
+
+        def run():
+            try:
+                results.append(call())
+            finally:
+                connection.close()
+
+        threads = [threading.Thread(target=run) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        return results
+
     def test_two_requests_with_one_code_sign_in_once(self):
-        user = account()
-        code = RecoveryCode.replace_for(user)[0]
+        code = RecoveryCode.replace_for(account())[0]
         both_found_it = threading.Barrier(2, timeout=10)
         real_atomic = transaction.atomic
 
@@ -92,18 +121,21 @@ class ConcurrentRecoveryTest(TransactionTestCase):
             both_found_it.wait()
             return real_atomic(*args, **kwargs)
 
-        results = []
-
-        def redeem():
-            try:
-                results.append(RecoveryCode.redeem(code)[0])
-            finally:
-                connection.close()
-
         with mock.patch("ithibati.models.transaction.atomic", atomic_after_both_lookups):
-            threads = [threading.Thread(target=redeem) for _ in range(2)]
-            for thread in threads:
-                thread.start()
-            for thread in threads:
-                thread.join()
+            results = self.twice_at_once(lambda: RecoveryCode.redeem(code)[0])
         self.assertEqual(sorted(result is None for result in results), [False, True])
+
+    def test_two_replacements_at_once_leave_one_set(self):
+        user = account()
+        both_deleted = threading.Barrier(2)
+        real_digest = digest
+
+        def digest_after_both_deletions(secret):
+            # Without a lock both threads get here; with one, the first waits in vain and goes on.
+            with contextlib.suppress(threading.BrokenBarrierError):
+                both_deleted.wait(timeout=1)
+            return real_digest(secret)
+
+        with mock.patch("ithibati.models.digest", digest_after_both_deletions):
+            self.twice_at_once(lambda: RecoveryCode.replace_for(user))
+        self.assertEqual(RecoveryCode.objects.filter(user=user).count(), 12)

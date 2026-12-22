@@ -26,7 +26,7 @@ requires-python = ">=3.12"
 dependencies = [
   # The oldest Django release with security support.
   "django>=5.2",
-  # py_webauthn verifies the ceremonies; it brings cbor2 and cryptography for ithibati.testing.
+  # py_webauthn verifies the ceremonies; it brings cryptography, and cbor2 for ithibati.testing.
   "webauthn>=2.0",
 ]
 

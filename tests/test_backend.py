@@ -1,5 +1,7 @@
 import json
+from unittest import mock
 
+from cryptography.exceptions import UnsupportedAlgorithm
 from django.contrib.auth import authenticate
 from django.db import IntegrityError
 from django.test import RequestFactory, TestCase
@@ -13,9 +15,11 @@ from tests.accounts import account
 RP_ID, ORIGIN = "testserver", "https://testserver"
 
 
-def sign_in(authenticator: SoftAuthenticator, **overrides):
+def sign_in(authenticator: SoftAuthenticator, change=lambda credential: None, **overrides):
+    """Signs in with an assertion of `authenticator`, which `change` may alter before."""
     options = generate_authentication_options(rp_id=RP_ID)
     credential = authenticator.get(json.loads(options_to_json(options)))
+    change(credential)
     challenge = overrides.pop("challenge", options.challenge)
     return authenticate(
         RequestFactory().post("/"), credential=credential, challenge=challenge, **overrides
@@ -58,9 +62,32 @@ class PasskeyBackendTest(TestCase):
 
     def test_malformed_input_is_refused(self):
         request = RequestFactory().post("/")
-        for credential in ({}, "not json", {"rawId": "!!", "response": {}}):
-            with self.subTest(credential=credential):
+        for credential in ({}, "not json", "[" * 200_000, {"rawId": "!!", "response": {}}):
+            with self.subTest(credential=str(credential)[:20]):
                 self.assertIsNone(authenticate(request, credential=credential, challenge=b"x"))
+
+    def test_a_malformed_part_of_a_known_passkey_is_refused(self):
+        for part in ({"rawId": 1}, {"id": None}, {"response": "text"}):
+            with self.subTest(part=part):
+                self.assertIsNone(sign_in(self.authenticator, lambda c, part=part: c.update(part)))
+        for part in (
+            {"userHandle": 1},
+            {"userHandle": "a"},
+            {"signature": "a"},
+            {"authenticatorData": "AAAA"},
+            {"clientDataJSON": "AAAA"},
+        ):
+            with self.subTest(response=part):
+                self.assertIsNone(
+                    sign_in(self.authenticator, lambda c, part=part: c["response"].update(part))
+                )
+
+    def test_a_key_the_cryptography_library_does_not_support_is_refused(self):
+        with mock.patch(
+            "ithibati.backends.verify_authentication_response",
+            side_effect=UnsupportedAlgorithm("x"),
+        ):
+            self.assertIsNone(sign_in(self.authenticator))
 
     def test_other_credentials_are_left_to_other_backends(self):
         self.assertIsNone(authenticate(RequestFactory().post("/"), username="u", password="p"))

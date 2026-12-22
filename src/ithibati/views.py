@@ -2,6 +2,7 @@
 
 import json
 import os
+from collections.abc import Callable
 from typing import Any
 
 from django.conf import settings
@@ -14,6 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from webauthn import (
     generate_authentication_options,
@@ -22,7 +24,6 @@ from webauthn import (
     verify_registration_response,
 )
 from webauthn.helpers import base64url_to_bytes, bytes_to_base64url
-from webauthn.helpers.exceptions import InvalidRegistrationResponse
 from webauthn.helpers.structs import (
     AttestationConveyancePreference,
     AuthenticatorSelectionCriteria,
@@ -32,6 +33,7 @@ from webauthn.helpers.structs import (
 )
 
 from ithibati import address, conf, mail
+from ithibati.backends import REFUSED
 from ithibati.confirmation import confirm, confirm_url, confirmation_required, is_recent
 from ithibati.forms import (
     InvitationForm,
@@ -39,6 +41,7 @@ from ithibati.forms import (
     RecoveryForm,
     account_form,
     identifier_errors,
+    normalized_identifier,
 )
 from ithibati.models import AddressRequest, Invitation, Passkey, RecoveryCode
 from ithibati.payload import json_body
@@ -124,8 +127,16 @@ def _verify_creation(request: HttpRequest, purpose: str, credential: Any):
             expected_rp_id=conf.rp_id(),
             expected_origin=conf.origin(),
         )
-    except (InvalidRegistrationResponse, KeyError, TypeError, ValueError):
+    except REFUSED:
         return None
+
+
+def _asserted_account(request: HttpRequest, credential: Any):
+    """The account whose passkey signed the open challenge, or None. Spends the challenge."""
+    challenge = _take_challenge(request, "authentication")
+    if not challenge:
+        return None
+    return authenticate(request, credential=credential, challenge=challenge)
 
 
 def login_page(request: HttpRequest) -> HttpResponse:
@@ -151,10 +162,7 @@ def authentication_options(request: HttpRequest) -> HttpResponse:
 @require_POST
 def authentication(request: HttpRequest) -> JsonResponse:
     body = json_body(request)
-    challenge = _take_challenge(request, "authentication")
-    user = None
-    if challenge:
-        user = authenticate(request, credential=body.get("credential"), challenge=challenge)
+    user = _asserted_account(request, body.get("credential"))
     if user is None:
         return _refused("passkey_refused")
     login(request, user)
@@ -193,7 +201,7 @@ def registration_options(request: HttpRequest) -> HttpResponse:
     username = body.get("username")
     if isinstance(username, str):
         # The user model's own hook; a project may trim, lower or otherwise normalise there.
-        username = get_user_model().normalize_username(username)
+        username = normalized_identifier(username)
     messages = identifier_errors(username)
     if invitation.identifier and username != invitation.identifier:
         messages = [_("This invitation belongs to another address.")]
@@ -209,6 +217,7 @@ def registration_options(request: HttpRequest) -> HttpResponse:
     return _creation_options(request, "registration", user_id=handle, user_name=str(username))
 
 
+@never_cache
 @require_POST
 def registration(request: HttpRequest) -> JsonResponse:
     verified = _verify_creation(request, "registration", json_body(request).get("credential"))
@@ -251,23 +260,36 @@ def registration(request: HttpRequest) -> JsonResponse:
     )
 
 
-def recover(request: HttpRequest) -> HttpResponse:
-    """Signs in with a recovery code; a plain form, since signing in changes the whole page."""
+def _code_page(
+    request: HttpRequest, template: str, accept: Callable[[Any], None], account=None
+) -> HttpResponse:
+    """A page whose form takes a recovery code; `accept` receives the account of a valid one.
+
+    With `account`, only its codes count.
+    """
     form = RecoveryForm(request.POST or None)
     next_url = request.POST.get("next") or request.GET.get("next", "")
     context = {"base_template": conf.base_template(), "form": form, "next": next_url}
     if request.method == "POST" and form.is_valid():
-        user, fresh = RecoveryCode.redeem(form.cleaned_data["code"])
+        user, fresh = RecoveryCode.redeem(form.cleaned_data["code"], user=account)
         if user is None:
             form.add_error("code", _("This code is not valid or was already used."))
         else:
-            login(request, user, backend=BACKEND)
+            accept(user)
             if not fresh:
                 return redirect(_next_url(request, next_url))
             # The last code is spent; the new set is shown once, here.
             context["recovery_codes"] = fresh
             context["continue_url"] = _next_url(request, next_url)
-    return render(request, "ithibati/recover.html", context)
+    return render(request, template, context)
+
+
+@never_cache
+def recover(request: HttpRequest) -> HttpResponse:
+    """Signs in with a recovery code; a plain form, since signing in changes the whole page."""
+    return _code_page(
+        request, "ithibati/recover.html", lambda user: login(request, user, backend=BACKEND)
+    )
 
 
 def _may(request: HttpRequest, permission: str) -> bool:
@@ -276,6 +298,7 @@ def _may(request: HttpRequest, permission: str) -> bool:
     return bool(has_perm and has_perm(permission))
 
 
+@never_cache
 @login_required
 def invitations(request: HttpRequest) -> HttpResponse:
     form = InvitationForm(request.POST or None)
@@ -320,33 +343,20 @@ def withdraw_invitation(request: HttpRequest, pk: int) -> HttpResponse:
     return redirect("ithibati:invitations")
 
 
+@never_cache
 @login_required
 def confirm_page(request: HttpRequest) -> HttpResponse:
     """Confirms the signed-in account with a passkey, or here with a recovery code."""
-    form = RecoveryForm(request.POST or None)
-    next_url = request.POST.get("next") or request.GET.get("next", "")
-    context = {"base_template": conf.base_template(), "form": form, "next": next_url}
-    if request.method == "POST" and form.is_valid():
-        user, fresh = RecoveryCode.redeem(form.cleaned_data["code"], user=request.user)
-        if user is None:
-            form.add_error("code", _("This code is not valid or was already used."))
-        else:
-            confirm(request)
-            if not fresh:
-                return redirect(_next_url(request, next_url))
-            context["recovery_codes"] = fresh
-            context["continue_url"] = _next_url(request, next_url)
-    return render(request, "ithibati/confirm.html", context)
+    return _code_page(
+        request, "ithibati/confirm.html", lambda _user: confirm(request), account=request.user
+    )
 
 
 @login_required
 @require_POST
 def confirmation(request: HttpRequest) -> JsonResponse:
     body = json_body(request)
-    challenge = _take_challenge(request, "authentication")
-    user = None
-    if challenge:
-        user = authenticate(request, credential=body.get("credential"), challenge=challenge)
+    user = _asserted_account(request, body.get("credential"))
     if user is None:
         return _refused("passkey_refused")
     if user.pk != request.user.pk:
@@ -355,6 +365,7 @@ def confirmation(request: HttpRequest) -> JsonResponse:
     return JsonResponse({"redirect": _next_url(request, body.get("next"))})
 
 
+@never_cache
 @confirmation_required
 def recovery_codes(request: HttpRequest) -> HttpResponse:
     context: dict[str, Any] = {"base_template": conf.base_template()}
@@ -394,6 +405,9 @@ def rename_passkey(request: HttpRequest, pk: int) -> HttpResponse:
 @login_required
 @require_POST
 def delete_passkey(request: HttpRequest, pk: int) -> HttpResponse:
+    if not is_recent(request):
+        # confirmation_required would lead back to this URL, which answers a GET with a 405.
+        return redirect(_passkeys_after_confirmation())
     with transaction.atomic():
         # The account lock keeps two deletions at once from removing the last two passkeys.
         get_user_model().objects.select_for_update().get(pk=request.user.pk)
@@ -404,9 +418,14 @@ def delete_passkey(request: HttpRequest, pk: int) -> HttpResponse:
     return redirect("ithibati:passkeys")
 
 
+def _passkeys_after_confirmation() -> str:
+    return confirm_url(reverse("ithibati:passkeys"))
+
+
 def _confirmation_missing() -> JsonResponse:
-    redirect_to = confirm_url(reverse("ithibati:passkeys"))
-    return JsonResponse({"error": "confirmation_required", "redirect": redirect_to}, status=403)
+    return JsonResponse(
+        {"error": "confirmation_required", "redirect": _passkeys_after_confirmation()}, status=403
+    )
 
 
 @login_required

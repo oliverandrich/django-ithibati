@@ -1,7 +1,9 @@
 import json
 from datetime import timedelta
+from unittest import mock
 
 from django.contrib.auth import SESSION_KEY
+from django.contrib.auth.base_user import AbstractBaseUser
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -9,7 +11,7 @@ from model_bakery import baker
 
 from ithibati.models import Invitation, Passkey, RecoveryCode, digest
 from ithibati.testing import SoftAuthenticator
-from tests.accounts import account
+from tests.accounts import account, addressed
 from tests.testapp.models import User
 
 RP_ID, ORIGIN = "testserver", "https://testserver"
@@ -66,6 +68,16 @@ class RegistrationTest(TestCase):
         self.assertEqual(self.options(username="  Ada ").json()["user"]["name"], expected)
         self.register(username="  Ada ")
         self.assertTrue(User.objects.filter(username=expected).exists())
+
+    def test_spaces_around_a_bound_address_do_not_matter(self):
+        # Django's own normalize_username() keeps them, unlike the test model's.
+        keeps_spaces = mock.patch.object(
+            User, "normalize_username", AbstractBaseUser.normalize_username
+        )
+        invitation("bound", identifier="ada@example.org")
+        with addressed(), keeps_spaces:
+            response = self.options(token="bound", username=" ada@example.org ")
+        self.assertEqual(response.json()["user"]["name"], "ada@example.org")
 
     def test_a_taken_or_invalid_username_is_refused(self):
         account(username="taken")
@@ -133,10 +145,31 @@ class RegistrationTest(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertFalse(User.objects.exists())
 
+    def test_a_malformed_credential_is_refused(self):
+        for credential in ({}, {"response": "text"}, {"response": {"attestationObject": "AAAA"}}):
+            with self.subTest(credential=credential):
+                created = self.authenticator.create(self.options().json())
+                sent = {**created, **credential} if credential else {}
+                response = self.post("ithibati:registration", {"credential": sent})
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json(), {"error": "passkey_refused"})
+        self.assertFalse(User.objects.exists())
+
     def test_a_registration_without_options_is_refused(self):
         created = self.authenticator.create({"challenge": "AAAA", "user": {"id": "AAAA"}})
         response = self.post("ithibati:registration", {"credential": created})
         self.assertEqual(response.status_code, 400)
+
+
+class MalformedBodyTest(TestCase):
+    def test_a_body_that_cannot_be_read_counts_as_empty(self):
+        # Nested beyond Python's recursion limit, and half of a surrogate pair.
+        for body in ("[" * 200_000, '{"token": "\\ud800"}', "no json"):
+            with self.subTest(body=body[:20]):
+                response = self.client.post(
+                    reverse("ithibati:invitation_identifier"), body, content_type="application/json"
+                )
+                self.assertEqual(response.status_code, 400)
 
 
 class InvitePageTest(TestCase):
