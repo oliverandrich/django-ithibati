@@ -12,7 +12,7 @@ import struct
 import cbor2
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
-from django.utils import timezone
+from django.http import HttpRequest
 from webauthn.helpers import base64url_to_bytes, bytes_to_base64url
 
 from ithibati import conf, confirmation
@@ -120,6 +120,8 @@ def enrol(user, *, rp_id: str | None = None, origin: str | None = None) -> SoftA
 def sign_in_confirmed(client, user) -> None:
     """Signs `user` in with a fresh passkey confirmation, as confirmation_required asks."""
     client.force_login(user)
-    session = client.session
-    session[confirmation.KEY] = {"user": user.pk, "at": timezone.now().timestamp()}
-    session.save()
+    request = HttpRequest()
+    # client.session loads a new object on each access; this one is changed and saved.
+    request.session = client.session
+    confirmation.confirm(request, user=user)
+    request.session.save()

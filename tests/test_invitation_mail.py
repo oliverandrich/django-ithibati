@@ -92,6 +92,14 @@ class AddressedInvitationTest(AddressedTests, TestCase):
             self.invite()
         self.assertEqual(mail.outbox[0].subject, "A seat for you")
 
+    def test_a_withdrawn_address_can_be_invited_again(self):
+        self.invite()
+        withdrawn = Invitation.objects.get()
+        self.client.post(reverse("ithibati:withdraw_invitation", args=[withdrawn.pk]))
+        self.invite()
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(Invitation.objects.all().naming("ada@example.org").count(), 1)
+
 
 class NamedInvitationTest(TestCase):
     def test_a_named_invitation_sends_nothing_and_asks_for_no_address(self):

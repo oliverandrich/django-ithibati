@@ -42,6 +42,7 @@ A link for a new address works as long.
 Default: `20`
 
 How many invitations one account may create in 24 hours.
+Withdrawn invitations count as well.
 
 ### `ADDRESS_REQUESTS_PER_DAY`
 
@@ -87,6 +88,7 @@ ithibati reads these settings of Django:
 | `AUTH_USER_MODEL` | The accounts. An `EmailField` behind `USERNAME_FIELD` names them by address. |
 | `LOGIN_URL` | Set it to `"ithibati:login"`. |
 | `LOGIN_REDIRECT_URL` | Where a new account lands after registration. |
+| `LOGOUT_REDIRECT_URL` | Where signing out on all devices leads; without it, to `LOGIN_URL`. |
 | `CSRF_HEADER_NAME` | The header that `passkeys.mjs` sends, through `{% csrf_attributes %}`. |
 | `DEFAULT_FROM_EMAIL` | The sender of every mail. |
 | `MAILERS` or `EMAIL_BACKEND` | Delivers the mails. |

@@ -3,7 +3,7 @@
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.checks import Error
-from django.db import connections
+from django.db import connections, router
 from django.db.migrations.executor import MigrationExecutor
 from django.db.models import Q
 
@@ -53,7 +53,12 @@ def check_identifiers(app_configs, databases=None, **kwargs) -> list[Error]:
     field = conf.username_field()
     empty = Q(**{f"{field}__isnull": True}) | Q(**{field: ""})
     # migrate runs the checks first; a pending migration may create the column or fill it.
-    ready = [alias for alias in databases if not _pending(alias)]
+    # A router may keep the accounts out of a database, which then has no table to query.
+    ready = [
+        alias
+        for alias in databases
+        if router.allow_migrate_model(alias, user_model) and not _pending(alias)
+    ]
     if not any(user_model.objects.using(alias).filter(empty).exists() for alias in ready):
         return []
     return [

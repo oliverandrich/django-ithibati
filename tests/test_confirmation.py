@@ -1,5 +1,7 @@
 import json
+import uuid
 from datetime import timedelta
+from types import SimpleNamespace
 from unittest import mock
 
 from django.contrib.auth import get_user_model
@@ -80,6 +82,39 @@ class ConfirmationTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(self.is_recent())
         self.assertFalse(RecoveryCode.objects.filter(user=stranger, used_at__isnull=False).exists())
+
+
+class PrimaryKeyTest(TestCase):
+    """The session's JSON serializer takes no UUID, which a user model may use as its key."""
+
+    def setUp(self):
+        self.request = RequestFactory().get("/")
+        self.request.user = User(pk=uuid.uuid4())
+        self.request.session = SessionStore()
+
+    def reloaded(self) -> SessionStore:
+        self.request.session.save()
+        return SessionStore(self.request.session.session_key)
+
+    def test_a_uuid_survives_the_session(self):
+        confirmation.confirm(self.request)
+        self.request.session = self.reloaded()
+        self.assertTrue(confirmation.is_recent(self.request))
+        self.request.user = User(pk=uuid.uuid4())
+        self.assertFalse(confirmation.is_recent(self.request))
+
+    def test_the_test_helper_takes_a_uuid(self):
+        client = SimpleNamespace(session=self.request.session, force_login=lambda user: None)
+        sign_in_confirmed(client, self.request.user)
+        self.request.session = self.reloaded()
+        self.assertTrue(confirmation.is_recent(self.request))
+
+    def test_a_confirmation_stored_with_a_number_stays_valid(self):
+        # Sessions from ithibati 0.1.2 and earlier hold the key itself.
+        self.request.user = User(pk=7)
+        stored = {"user": 7, "at": timezone.now().timestamp()}
+        self.request.session[confirmation.KEY] = stored
+        self.assertTrue(confirmation.is_recent(self.request))
 
 
 class RecoveryCodesPageTest(TestCase):

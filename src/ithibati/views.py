@@ -315,7 +315,8 @@ def withdraw_invitation(request: HttpRequest, pk: int) -> HttpResponse:
     pending = Invitation.objects.all().usable()
     if not _may(request, "ithibati.delete_invitation"):
         pending = pending.filter(invited_by=request.user)
-    get_object_or_404(pending, pk=pk).delete()
+    if not get_object_or_404(pending, pk=pk).withdraw():
+        raise Http404
     return redirect("ithibati:invitations")
 
 
@@ -461,7 +462,7 @@ def end_sessions(request: HttpRequest) -> HttpResponse:
     user.save(update_fields=["password"])
     signed_out_everywhere.send(sender=end_sessions, user=user)
     logout(request)
-    return redirect(settings.LOGOUT_REDIRECT_URL)
+    return redirect(settings.LOGOUT_REDIRECT_URL or settings.LOGIN_URL)
 
 
 def _addressed() -> None:
