@@ -73,6 +73,13 @@ class MailCheckTest(SimpleTestCase):
                 self.assertEqual([error.id for error in check_mail(None)], errors)
 
 
+class NoUserTable:
+    """A router that keeps the user model out of every database."""
+
+    def allow_migrate(self, db, app_label, model_name=None, **hints):
+        return False if (app_label, model_name) == ("testapp", "user") else None
+
+
 class IdentifierCheckTest(TestCase):
     def errors(self) -> list[str | None]:
         return [error.id for error in check_identifiers(None, databases=["default"])]
@@ -91,6 +98,15 @@ class IdentifierCheckTest(TestCase):
         account(username="ada")
         with addressed():
             self.assertEqual(check_identifiers(None), [])
+
+    def test_a_database_without_the_user_table_is_not_queried(self):
+        account(username="ada")
+        with (
+            addressed(),
+            self.settings(DATABASE_ROUTERS=[NoUserTable()]),
+            self.assertNumQueries(0),
+        ):
+            self.assertEqual(self.errors(), [])
 
     def test_while_migrations_are_pending_the_check_waits(self):
         # A pending migration may add the column or fill it, and migrate runs the check first.

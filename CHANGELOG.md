@@ -8,6 +8,8 @@
   The session took no UUID, so both ended in an error.
 - Signing out on all devices leads to `LOGIN_URL` when `LOGOUT_REDIRECT_URL` is not set.
   It answered with a 500 after the sessions had ended.
+- `ithibati.E002` skips databases that a router keeps the user model out of.
+  `migrate --database` failed there for lack of the table.
 
 ## 0.1.2 (2026-12-13)
 
