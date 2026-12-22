@@ -9,6 +9,12 @@ from ithibati.models import Invitation, Passkey
 from ithibati.validators import AddressValidator
 
 
+def normalized_identifier(identifier: str) -> str:
+    """`identifier` as the user model stores it, without the spaces around it."""
+    # As a form field strips them; Django's own normalize_username() keeps them.
+    return get_user_model().normalize_username(identifier.strip())
+
+
 def account_form(identifier: object) -> forms.ModelForm:
     """A new account's form, checked by the user model's own validators and uniqueness.
 
@@ -68,7 +74,7 @@ class InvitationForm(forms.ModelForm):
             self.fields["note"].required = True
 
     def clean_identifier(self) -> str:
-        address = get_user_model().normalize_username(self.cleaned_data["identifier"])
+        address = normalized_identifier(self.cleaned_data["identifier"])
         errors = address_errors(address)
         if errors:
             raise forms.ValidationError(errors)

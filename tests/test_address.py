@@ -3,6 +3,7 @@ from datetime import timedelta
 from unittest import mock
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.base_user import AbstractBaseUser
 from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
@@ -42,6 +43,16 @@ class RequestTest(AddressedTests, TestCase):
         self.assertContains(page, "A link to ada@new.example is waiting")
         self.ada.refresh_from_db()
         self.assertEqual(self.ada.email, "ada@example.org")
+
+    def test_spaces_around_the_address_are_dropped(self):
+        # Django's own normalize_username() keeps them, unlike the test model's.
+        keeps_spaces = mock.patch.object(
+            User, "normalize_username", AbstractBaseUser.normalize_username
+        )
+        with keeps_spaces:
+            self.ask(" ada@new.example ")
+        self.assertEqual(AddressRequest.objects.get().address, "ada@new.example")
+        self.assertEqual(mail.outbox[0].to, ["ada@new.example"])
 
     def test_a_new_request_replaces_the_earlier_one(self):
         self.ask("first@example.org")

@@ -1,7 +1,9 @@
 import json
 from datetime import timedelta
+from unittest import mock
 
 from django.contrib.auth import SESSION_KEY
+from django.contrib.auth.base_user import AbstractBaseUser
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -9,7 +11,7 @@ from model_bakery import baker
 
 from ithibati.models import Invitation, Passkey, RecoveryCode, digest
 from ithibati.testing import SoftAuthenticator
-from tests.accounts import account
+from tests.accounts import account, addressed
 from tests.testapp.models import User
 
 RP_ID, ORIGIN = "testserver", "https://testserver"
@@ -66,6 +68,16 @@ class RegistrationTest(TestCase):
         self.assertEqual(self.options(username="  Ada ").json()["user"]["name"], expected)
         self.register(username="  Ada ")
         self.assertTrue(User.objects.filter(username=expected).exists())
+
+    def test_spaces_around_a_bound_address_do_not_matter(self):
+        # Django's own normalize_username() keeps them, unlike the test model's.
+        keeps_spaces = mock.patch.object(
+            User, "normalize_username", AbstractBaseUser.normalize_username
+        )
+        invitation("bound", identifier="ada@example.org")
+        with addressed(), keeps_spaces:
+            response = self.options(token="bound", username=" ada@example.org ")
+        self.assertEqual(response.json()["user"]["name"], "ada@example.org")
 
     def test_a_taken_or_invalid_username_is_refused(self):
         account(username="taken")

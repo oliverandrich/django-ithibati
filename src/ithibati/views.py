@@ -39,6 +39,7 @@ from ithibati.forms import (
     RecoveryForm,
     account_form,
     identifier_errors,
+    normalized_identifier,
 )
 from ithibati.models import AddressRequest, Invitation, Passkey, RecoveryCode
 from ithibati.payload import json_body
@@ -193,7 +194,7 @@ def registration_options(request: HttpRequest) -> HttpResponse:
     username = body.get("username")
     if isinstance(username, str):
         # The user model's own hook; a project may trim, lower or otherwise normalise there.
-        username = get_user_model().normalize_username(username)
+        username = normalized_identifier(username)
     messages = identifier_errors(username)
     if invitation.identifier and username != invitation.identifier:
         messages = [_("This invitation belongs to another address.")]
