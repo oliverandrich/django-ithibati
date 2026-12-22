@@ -18,6 +18,8 @@
   The row now stays until it expires, with the new field `Invitation.withdrawn_at`.
 - **A malformed passkey credential or JSON body gets a 400.**
   Some of them ended in a 500, also without a sign-in.
+- **New recovery codes replace the old ones in one transaction.**
+  An error in between left the account without codes, and two requests at once could leave two sets.
 
 ### 📚 Documentation
 - **The docs sidebar has a Home entry that leads back to the start page.**

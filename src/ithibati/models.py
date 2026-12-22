@@ -100,11 +100,14 @@ class RecoveryCode(models.Model):
     @classmethod
     def replace_for(cls, user) -> list[str]:
         """Replaces the account's codes with new ones and returns them in plain text, once."""
-        cls.objects.filter(user=user).delete()
         # 10 random bytes, 80 bits, as 16 lower-case base32 characters.
         count = conf.recovery_code_count()
         codes = [base64.b32encode(os.urandom(10)).decode().lower() for _ in range(count)]
-        cls.objects.bulk_create(cls(user=user, code_hash=digest(code)) for code in codes)
+        with transaction.atomic():
+            # The account lock keeps two replacements at once from leaving two sets.
+            get_user_model().objects.select_for_update().get(pk=user.pk)
+            cls.objects.filter(user=user).delete()
+            cls.objects.bulk_create(cls(user=user, code_hash=digest(code)) for code in codes)
         return codes
 
 
