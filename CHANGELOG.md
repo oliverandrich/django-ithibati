@@ -6,6 +6,8 @@
   Its third group is called Project instead of Background.
 - Accounts with a UUID as primary key can sign in and confirm.
   The session took no UUID, so both ended in an error.
+- Signing out on all devices leads to `LOGIN_URL` when `LOGOUT_REDIRECT_URL` is not set.
+  It answered with a 500 after the sessions had ended.
 
 ## 0.1.2 (2026-12-13)
 

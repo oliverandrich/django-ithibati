@@ -26,6 +26,12 @@ class SignOutEverywhereTest(TestCase):
         self.assertEqual(on_other_device.status_code, 302)
         self.assertTrue(on_other_device["Location"].startswith(reverse("ithibati:login")))
 
+    def test_without_a_logout_redirect_it_leads_to_the_sign_in_page(self):
+        # None is Django's default.
+        with self.settings(LOGOUT_REDIRECT_URL=None):
+            response = self.end()
+        self.assertRedirects(response, reverse("ithibati:login"), fetch_redirect_response=False)
+
     def test_other_accounts_stay_signed_in(self):
         stranger = Client()
         stranger.force_login(account())

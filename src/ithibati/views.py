@@ -461,7 +461,7 @@ def end_sessions(request: HttpRequest) -> HttpResponse:
     user.save(update_fields=["password"])
     signed_out_everywhere.send(sender=end_sessions, user=user)
     logout(request)
-    return redirect(settings.LOGOUT_REDIRECT_URL)
+    return redirect(settings.LOGOUT_REDIRECT_URL or settings.LOGIN_URL)
 
 
 def _addressed() -> None:
