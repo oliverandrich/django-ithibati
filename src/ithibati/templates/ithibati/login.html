@@ -24,7 +24,8 @@
                    autocomplete="{{ field.autocomplete }}"
                    class="ithibati-input">
         </div>
-        <button type="button" data-passkey-button class="ithibati-button ithibati-block">
+        {# passkeys.mjs enables the button once a press works. #}
+        <button type="button" data-passkey-button class="ithibati-button ithibati-block" disabled>
             {% translate "Sign in with a passkey" %}
         </button>
         <p class="ithibati-error" data-passkey-message role="status"></p>

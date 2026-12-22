@@ -61,6 +61,8 @@ src/ithibati/
 - An autofill attempt (conditional mediation) shows no message for `NotAllowedError` or `NotSupportedError`.
   It shows none either when its options do not arrive, since nobody pressed anything yet.
   Other errors, and every error after a pressed button, show one.
+- The sign-in button is disabled in the template; `mountSignIn()` enables it.
+  It waits for the answer to the autofill options, whose challenge would replace the button's.
 - `postJson()` in `passkeys.mjs` never throws: without a JSON answer it returns `failed`.
 - Views whose answers carry recovery codes or an invitation link use `never_cache`.
 - `checks._default_backend()` picks the mail backend as Django does.

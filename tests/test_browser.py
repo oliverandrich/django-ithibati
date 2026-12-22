@@ -88,10 +88,7 @@ class PasskeyBrowserTest(BrowserTestCase):
         self.page.click("form button")
         proceed = self.page.locator("[data-continue]")
         expect(proceed).to_have_attribute("aria-disabled", "true")
-        self.assertEqual(
-            proceed.evaluate("link => getComputedStyle(link).opacity"),
-            "0.5",
-        )
+        expect(proceed).to_have_css("opacity", "0.5")
         self.page.click("[data-codes-saved] button")
         expect(proceed).not_to_have_attribute("aria-disabled", "true")
         proceed.click()
@@ -145,6 +142,18 @@ class PasskeyBrowserTest(BrowserTestCase):
         expect(self.page.locator("[data-passkey-message]")).to_have_text(
             "Signing in did not work. Please try again."
         )
+
+    def test_the_button_is_disabled_until_the_autofill_options_arrive(self):
+        held = []
+        self.page.route("**/auth/authentication/options/", held.append)
+        with self.page.expect_request("**/auth/authentication/options/"):
+            self.page.goto(self.url("/login/"))
+        button = self.page.locator("[data-passkey-button]")
+        expect(button).to_be_disabled()
+        expect(button).to_have_css("opacity", "0.5")
+        held[0].continue_()
+        expect(button).to_be_enabled(timeout=2_000)
+        expect(button).to_have_css("opacity", "1")
 
     def test_a_recovery_code_leads_to_the_page_asked_for(self):
         code = RecoveryCode.replace_for(account())[0]

@@ -48,6 +48,9 @@ The server's options name no account, so they reveal none; the browser offers th
 
 A browser without conditional mediation, or without a passkey for the site, shows no error.
 Nothing failed in that case, and the button still works.
+The button is disabled until the script runs and the request for the autofill options has an answer.
+Both ask for a challenge, and the session holds one, so the later request would end the earlier one.
+Without an answer, the button works after three seconds.
 A press on the button that gets no answer from the server shows a message.
 The button starts the same ceremony at once, for browsers without autofill and for other devices.
 

@@ -220,11 +220,12 @@ test("the token survives a second mount after the address bar lost it", () => {
 });
 
 function mountable(withAutofillField) {
-  const listeners = [];
+  const button = { disabled: false, addEventListener: (type, press) => (button.press = press) };
   return {
+    button,
     dataset: { ...CSRF, optionsUrl: "/o/", verifyUrl: "/v/", next: "", refused: "r", failed: "f" },
     querySelector: (selector) => {
-      if (selector === "[data-passkey-button]") return { addEventListener: (type, fn) => listeners.push(fn) };
+      if (selector === "[data-passkey-button]") return button;
       if (selector === 'input[autocomplete~="webauthn"]') return withAutofillField ? {} : null;
       return { textContent: "" };
     },
@@ -250,6 +251,77 @@ test("autofill starts only where a field and the browser offer it", async () => 
   assert.deepEqual(fetched, [], "no autofill request without a field");
   await mountSignIn(mountable(true));
   assert.deepEqual(fetched, ["/o/"]);
+});
+
+// Mounts a sign-in form in a browser that answers `available` and a server that answers `fetch`.
+async function mounted(t, { fetch = () => new Promise(() => {}), available = async () => true, ...rest } = {}) {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  Object.defineProperty(globalThis, "navigator", {
+    value: { credentials: { get: () => new Promise(() => {}) } },
+    configurable: true,
+  });
+  globalThis.window = { location: {} };
+  globalThis.PublicKeyCredential =
+    rest.api === null
+      ? undefined
+      : { isConditionalMediationAvailable: available, parseRequestOptionsFromJSON: (json) => json };
+  globalThis.fetch = fetch;
+  const target = mountable(rest.field ?? true);
+  mountSignIn(target);
+  await settled();
+  return target.button;
+}
+
+const settled = () => new Promise((resolve) => setImmediate(resolve));
+
+test("the button waits for the autofill options, so their challenge cannot replace its own", async (t) => {
+  let answer;
+  const button = await mounted(t, { fetch: () => new Promise((resolve) => (answer = resolve)) });
+  assert.equal(button.disabled, true, "while the options are on their way");
+  answer({ ok: true, json: async () => ({ challenge: "c" }) });
+  await settled();
+  assert.equal(button.disabled, false, "once they arrived");
+});
+
+test("the button works once the autofill options failed", async (t) => {
+  const button = await mounted(t, { fetch: async () => { throw new TypeError("Failed to fetch"); } });
+  assert.equal(button.disabled, false);
+});
+
+test("the button waits three seconds at most", async (t) => {
+  const server = await mounted(t);
+  t.mock.timers.tick(2999);
+  assert.equal(server.disabled, true);
+  t.mock.timers.tick(1);
+  assert.equal(server.disabled, false, "for the server");
+  t.mock.timers.reset();
+  const browser = await mounted(t, { available: () => new Promise(() => {}) });
+  assert.equal(browser.disabled, true);
+  t.mock.timers.tick(3000);
+  assert.equal(browser.disabled, false, "for the browser's answer about autofill");
+});
+
+test("the button works at once without autofill", async (t) => {
+  const refuses = async () => { throw new Error("no"); };
+  for (const options of [{ field: false }, { api: null }, { available: async () => false }, { available: refuses }]) {
+    assert.equal((await mounted(t, options)).disabled, false);
+    t.mock.timers.reset();
+  }
+});
+
+test("a late answer about autofill leaves the pressed button's attempt alone", async (t) => {
+  let answer;
+  const signals = [];
+  const fetch = async () => ({ ok: true, json: async () => ({ challenge: "c" }) });
+  const button = await mounted(t, { fetch, available: () => new Promise((resolve) => (answer = resolve)) });
+  navigator.credentials.get = ({ signal }) => (signals.push(signal), new Promise(() => {}));
+  t.mock.timers.tick(3000);
+  button.press();
+  await settled();
+  answer(true);
+  await settled();
+  assert.equal(signals.length, 1, "no autofill attempt");
+  assert.equal(signals[0].aborted, false);
 });
 
 function addEnvironment({ options = { status: 200, body: { challenge: "c" } }, create } = {}) {
