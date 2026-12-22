@@ -62,8 +62,8 @@ class PasskeyBackendTest(TestCase):
 
     def test_malformed_input_is_refused(self):
         request = RequestFactory().post("/")
-        for credential in ({}, "not json", {"rawId": "!!", "response": {}}):
-            with self.subTest(credential=credential):
+        for credential in ({}, "not json", "[" * 200_000, {"rawId": "!!", "response": {}}):
+            with self.subTest(credential=str(credential)[:20]):
                 self.assertIsNone(authenticate(request, credential=credential, challenge=b"x"))
 
     def test_a_malformed_part_of_a_known_passkey_is_refused(self):

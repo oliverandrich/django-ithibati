@@ -20,6 +20,7 @@ REFUSED = (
     UnsupportedAlgorithm,
     AttributeError,
     KeyError,
+    RecursionError,
     TypeError,
     ValueError,
 )
