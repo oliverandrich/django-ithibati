@@ -20,6 +20,9 @@
   Some of them ended in a 500, also without a sign-in.
 - **New recovery codes replace the old ones in one transaction.**
   An error in between left the account without codes, and two requests at once could leave two sets.
+- **A pressed passkey button shows a message when the server cannot be reached.**
+  The same holds for an answer that is no JSON, such as Django's CSRF page,
+  and for a browser without the passkey API.
 
 ### 📚 Documentation
 - **The docs sidebar has a Home entry that leads back to the start page.**

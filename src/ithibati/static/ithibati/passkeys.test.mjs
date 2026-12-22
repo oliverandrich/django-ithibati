@@ -411,3 +411,54 @@ test("mounting twice adds one listener, so a project may mount the elements itse
   mountAddPasskey(target);
   assert.deepEqual(listeners, ["click"]);
 });
+
+// No connection, and an HTML page where JSON was expected, such as Django's CSRF refusal.
+const BROKEN = {
+  offline: async () => { throw new TypeError("Failed to fetch"); },
+  html: async () => ({ ok: true, json: async () => JSON.parse("<html>") }),
+};
+
+// Answers the options as usual and breaks the request that sends the credential.
+const brokenAtTheEnd = (working, broken) => (url, init) =>
+  url.includes("options") ? working(url, init) : broken();
+
+test("a request that fails after a press shows a message", async () => {
+  for (const [name, broken] of Object.entries(BROKEN)) {
+    const signing = environment().deps;
+    const registering = registerEnvironment().deps;
+    for (const fetch of [broken, null]) {
+      const target = element();
+      await signIn(target, "optional", null, { ...signing, fetch: fetch ?? brokenAtTheEnd(signing.fetch, broken) });
+      assert.equal(target.message.textContent, "failed", `signIn ${name}`);
+
+      const form = registerElement();
+      const deps = { ...registering, fetch: fetch ?? brokenAtTheEnd(registering.fetch, broken) };
+      await register(form, "token-1", "ada", deps);
+      assert.equal(form.parts.message.textContent, "failed", `register ${name}`);
+
+      const adding = element();
+      await addPasskey(adding, deps);
+      assert.equal(adding.message.textContent, "failed", `addPasskey ${name}`);
+    }
+  }
+});
+
+test("autofill stays silent when its options do not arrive, since nobody pressed anything", async () => {
+  const target = element();
+  await signIn(target, "conditional", null, { ...environment().deps, fetch: BROKEN.offline });
+  assert.equal(target.message.textContent, "");
+});
+
+test("a press in a browser without the passkey API shows a message", async () => {
+  const PublicKeyCredential = undefined;
+  const target = element();
+  await signIn(target, "optional", null, { ...environment().deps, PublicKeyCredential });
+  assert.equal(target.message.textContent, "failed");
+  const deps = { ...registerEnvironment().deps, PublicKeyCredential };
+  const form = registerElement();
+  await register(form, "token-1", "ada", deps);
+  assert.equal(form.parts.message.textContent, "failed");
+  const adding = element();
+  await addPasskey(adding, deps);
+  assert.equal(adding.message.textContent, "failed");
+});

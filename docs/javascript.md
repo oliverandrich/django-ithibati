@@ -56,6 +56,7 @@ The server's options name no account, so they reveal none; the browser offers th
 
 A browser without conditional mediation, or without a passkey for the site, shows no error.
 Nothing failed in that case, and the button still works.
+A press on the button that gets no answer from the server shows a message.
 The button starts the same ceremony at once, for browsers without autofill and for other devices.
 
 ## CSRF

@@ -122,6 +122,15 @@ class PasskeyBrowserTest(BrowserTestCase):
         self.page.locator("input[name=label]").nth(1).wait_for()
         self.assertEqual(Passkey.objects.filter(user=user).count(), 2)
 
+    def test_a_press_without_a_connection_shows_a_message(self):
+        self.without_autofill()
+        self.page.goto(self.url("/login/"))
+        self.context.set_offline(True)
+        self.page.click("[data-passkey-button]")
+        expect(self.page.locator("[data-passkey-message]")).to_have_text(
+            "Signing in did not work. Please try again."
+        )
+
     def test_the_admin_opens_after_a_passkey_sign_in(self):
         self.holds_passkey_of(account(is_staff=True, is_superuser=True))
         self.page.goto(self.url("/login/"))

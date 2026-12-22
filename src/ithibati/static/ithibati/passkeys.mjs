@@ -4,14 +4,22 @@
 // The element carries the CSRF header and token from the {% csrf_attributes %} tag, so the
 // project's CSRF settings need no counterpart here.
 async function postJson(fetch, dataset, url, body) {
-  const response = await fetch(url, {
-    method: "POST",
-    credentials: "same-origin",
-    headers: { "Content-Type": "application/json", [dataset.csrfHeader]: dataset.csrfToken },
-    body: JSON.stringify(body),
-  });
-  return { ok: response.ok, data: await response.json() };
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", [dataset.csrfHeader]: dataset.csrfToken },
+      body: JSON.stringify(body),
+    });
+    return { ok: response.ok, data: await response.json() };
+  } catch {
+    // No connection, or a page instead of JSON, such as a CSRF refusal or the sign-in page.
+    return { ok: false, failed: true, data: {} };
+  }
 }
+
+// The server refused the passkey, or no answer of the server arrived.
+const refusal = (answer, dataset) => (answer.failed ? dataset.failed : dataset.refused);
 
 const browser = () => ({
   fetch: globalThis.fetch.bind(globalThis),
@@ -28,9 +36,15 @@ export async function signIn(element, mediation, signal, deps = browser()) {
   const { dataset } = element;
   const message = element.querySelector("[data-passkey-message]");
   const options = await postJson(deps.fetch, dataset, dataset.optionsUrl, {});
-  const publicKey = deps.PublicKeyCredential.parseRequestOptionsFromJSON(options.data);
+  if (!options.ok) {
+    // Autofill starts with the page, before the person pressed anything.
+    if (mediation !== "conditional") message.textContent = dataset.failed;
+    return;
+  }
   let credential;
   try {
+    // An older browser lacks the parser; that ends in the message as well.
+    const publicKey = deps.PublicKeyCredential.parseRequestOptionsFromJSON(options.data);
     credential = await deps.credentials.get({ publicKey, mediation, signal });
   } catch (error) {
     // A new attempt aborts the pending one; that is not a failure. Neither is an autofill
@@ -44,7 +58,7 @@ export async function signIn(element, mediation, signal, deps = browser()) {
     next: dataset.next,
   });
   if (result.ok) deps.location.assign(result.data.redirect);
-  else message.textContent = dataset.refused;
+  else message.textContent = refusal(result, dataset);
 }
 
 const pending = new WeakMap(); // element → AbortController of its open request
@@ -109,13 +123,15 @@ export async function register(element, token, username, deps = browserRegistrat
   message.textContent = "";
   const options = await postJson(deps.fetch, dataset, dataset.optionsUrl, { token, username });
   if (!options.ok) {
-    message.textContent =
-      options.data.error === "username_invalid" ? options.data.messages.join(" ") : dataset.invitationUnknown;
+    if (options.failed) message.textContent = dataset.failed;
+    else if (options.data.error === "username_invalid") message.textContent = options.data.messages.join(" ");
+    else message.textContent = dataset.invitationUnknown;
     return;
   }
-  const publicKey = deps.PublicKeyCredential.parseCreationOptionsFromJSON(options.data);
   let credential;
   try {
+    // An older browser lacks the parser; that ends in the message as well.
+    const publicKey = deps.PublicKeyCredential.parseCreationOptionsFromJSON(options.data);
     credential = await deps.credentials.create({ publicKey });
   } catch {
     message.textContent = dataset.failed;
@@ -123,7 +139,7 @@ export async function register(element, token, username, deps = browserRegistrat
   }
   const result = await postJson(deps.fetch, dataset, dataset.verifyUrl, { credential: credential.toJSON() });
   if (!result.ok) {
-    message.textContent = result.data.error === "invitation_unknown" ? dataset.invitationUnknown : dataset.refused;
+    message.textContent = result.data.error === "invitation_unknown" ? dataset.invitationUnknown : refusal(result, dataset);
     return;
   }
   element.querySelector("[data-recovery-codes]").append(...result.data.recovery_codes.map(deps.createItem));
@@ -146,7 +162,7 @@ export function mountRegister(element) {
   if (!firstMount(element)) return;
   const token = takeToken();
   // A failed lookup leaves the field open; the server still refuses another address.
-  prefill(element, token).catch(() => {});
+  prefill(element, token);
   element.querySelector("[data-passkey-form]").addEventListener("submit", (event) => {
     event.preventDefault();
     register(element, token, event.target.elements.username.value);
@@ -165,9 +181,10 @@ export async function addPasskey(element, deps = browser()) {
     else message.textContent = dataset.failed;
     return;
   }
-  const publicKey = deps.PublicKeyCredential.parseCreationOptionsFromJSON(options.data);
   let credential;
   try {
+    // An older browser lacks the parser; that ends in the message as well.
+    const publicKey = deps.PublicKeyCredential.parseCreationOptionsFromJSON(options.data);
     credential = await deps.credentials.create({ publicKey });
   } catch {
     message.textContent = dataset.failed;
@@ -176,7 +193,7 @@ export async function addPasskey(element, deps = browser()) {
   const result = await postJson(deps.fetch, dataset, dataset.verifyUrl, { credential: credential.toJSON() });
   // The confirmation may run out while the browser's dialog is open; its redirect leads back.
   if (result.ok || result.data.redirect) deps.location.assign(result.data.redirect);
-  else message.textContent = dataset.refused;
+  else message.textContent = refusal(result, dataset);
 }
 
 // The address link's page: keeps the token through a sign-in and puts it into the form that
