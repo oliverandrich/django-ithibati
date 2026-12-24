@@ -4,6 +4,8 @@ from unittest import mock
 
 from django.contrib.auth import SESSION_KEY, user_logged_in
 from django.contrib.auth.base_user import AbstractBaseUser
+from django.contrib.sessions.backends.base import UpdateError
+from django.contrib.sessions.backends.db import SessionStore
 from django.db import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
@@ -161,6 +163,27 @@ class RegistrationTest(TestCase):
                 self.assertNotIn(SESSION_KEY, self.client.session)
                 self.invitation.refresh_from_db()
                 self.assertIsNone(self.invitation.accepted_at)
+
+    def test_a_challenge_is_spent_even_if_the_request_ends_in_an_error(self):
+        # Django saves no session for a 500, which would leave the challenge open for a replay.
+        receiver = mock.Mock(side_effect=RuntimeError)
+        self.on_acceptance(receiver)
+        credential = self.authenticator.create(self.options().json())
+        with self.assertRaises(RuntimeError):
+            self.post("ithibati:registration", {"credential": credential})
+        receiver.side_effect = None
+        response = self.post("ithibati:registration", {"credential": credential})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"], "passkey_refused")
+        self.assertFalse(User.objects.filter(username="ada").exists())
+
+    def test_a_session_deleted_meanwhile_registers_nobody(self):
+        # Such as by signing out in another tab; the challenge cannot be marked as spent then.
+        credential = self.authenticator.create(self.options().json())
+        with mock.patch.object(SessionStore, "save", side_effect=UpdateError):
+            response = self.post("ithibati:registration", {"credential": credential})
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(User.objects.filter(username="ada").exists())
 
     def test_an_error_after_the_sign_in_keeps_the_account(self):
         # Only invitation_accepted belongs to the transaction, not the project's sign-in receivers.

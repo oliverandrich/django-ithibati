@@ -39,6 +39,8 @@ Accounts with the invitation permissions, such as superusers, see and withdraw e
   An authenticator therefore replaces the account's passkey instead of keeping two.
 - The session holds one open challenge per browser.
   A challenge serves one attempt and expires after `CHALLENGE_SECONDS`.
+  An attempt that ends in a server error spends it too, unless `ATOMIC_REQUESTS` rolls the session back
+  or `SESSION_ENGINE` keeps sessions in signed cookies.
 - [py_webauthn](https://github.com/duo-labs/py_webauthn) verifies registrations and assertions
   against the origin and host of `ITHIBATI["ORIGIN"]`.
 - `PasskeyBackend` compares the assertion's user handle with the passkey's account.

@@ -8,6 +8,7 @@ from typing import Any
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
+from django.contrib.sessions.backends.base import UpdateError
 from django.db import IntegrityError, transaction
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render, resolve_url
@@ -65,7 +66,15 @@ def _issue_challenge(request: HttpRequest, purpose: str, challenge: bytes) -> No
 def _take_challenge(request: HttpRequest, purpose: str) -> bytes | None:
     """The open challenge of `purpose`, removed from the session so it is used once."""
     stored = request.session.pop(CHALLENGE_KEY, None)
-    if not stored or stored["purpose"] != purpose:
+    if not stored:
+        return None
+    try:
+        # Now, since Django saves no session for a 500 and the challenge would stay open.
+        request.session.save()
+    except UpdateError:
+        # The session was deleted meanwhile, such as by signing out in another tab.
+        return None
+    if stored["purpose"] != purpose:
         return None
     if stored["expires"] < timezone.now().timestamp():
         return None

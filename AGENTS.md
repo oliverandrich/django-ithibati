@@ -43,6 +43,7 @@ src/ithibati/
   That form is built per call, since a project may choose `USERNAME_FIELD` at setup.
   `checks.check_identifiers` (`ithibati.E002`, tagged database) refuses accounts without one.
 - Challenges live in the session; `_take_challenge()` removes one before it is checked, so it serves once.
+  It saves the session at once, because Django saves none for a 500.
 - `registration()` sends `invitation_accepted` inside the transaction that creates the account.
   `login()` follows after it, so a project's sign-in receivers cannot undo the account.
 - `passkeys.mjs` reads no cookie and no meta tag.

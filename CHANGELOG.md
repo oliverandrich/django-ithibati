@@ -6,6 +6,10 @@
 - **The signal `invitation_accepted` names the account and the invitation when a person joins.**
   A receiver runs in the transaction that creates the account, and its error undoes the registration.
 
+### 🐛 Bug Fixes
+- **A passkey challenge is spent even when the request ends in a 500.**
+  Django saves no session then, so the same credential could be sent again until the challenge expired.
+
 ## 0.2.0 (2026-12-22)
 
 ### 💥 Breaking Changes
