@@ -2,14 +2,16 @@ import json
 from datetime import timedelta
 from unittest import mock
 
-from django.contrib.auth import SESSION_KEY
+from django.contrib.auth import SESSION_KEY, user_logged_in
 from django.contrib.auth.base_user import AbstractBaseUser
+from django.db import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 from model_bakery import baker
 
 from ithibati.models import Invitation, Passkey, RecoveryCode, digest
+from ithibati.signals import invitation_accepted
 from ithibati.testing import SoftAuthenticator
 from tests.accounts import account, addressed
 from tests.testapp.models import User
@@ -120,6 +122,54 @@ class RegistrationTest(TestCase):
         response = self.post("ithibati:registration", {"credential": created})
         self.assertEqual(response.json()["error"], "invitation_unknown")
         self.assertFalse(User.objects.filter(username="ada").exists())
+
+    def on_acceptance(self, receiver):
+        invitation_accepted.connect(receiver, weak=False, dispatch_uid="t")
+        self.addCleanup(invitation_accepted.disconnect, dispatch_uid="t")
+
+    def test_a_signal_names_the_account_and_its_invitation(self):
+        received = []
+
+        def receiver(sender, user, invitation, **kwargs):
+            # A receiver may store rows for both, so they are saved by now.
+            stored = Invitation.objects.get(pk=invitation.pk)
+            received.append((User.objects.get(pk=user.pk), stored, stored.accepted_at is not None))
+
+        self.on_acceptance(receiver)
+        self.register()
+        user = User.objects.get(username="ada")
+        self.assertEqual(received, [(user, self.invitation, True)])
+
+    def test_a_refused_registration_sends_no_signal(self):
+        received = []
+        self.on_acceptance(lambda sender, **kwargs: received.append(kwargs))
+        created = self.authenticator.create(self.options().json())
+        Invitation.objects.update(accepted_at=timezone.now())
+        self.post("ithibati:registration", {"credential": created})
+        self.assertEqual(received, [])
+
+    def test_an_error_in_a_receiver_undoes_the_registration(self):
+        # An IntegrityError too: the answer "username_invalid" would hide the receiver's fault.
+        receiver = mock.Mock()
+        self.on_acceptance(receiver)
+        for error in (RuntimeError, IntegrityError):
+            with self.subTest(error=error.__name__):
+                receiver.side_effect = error
+                with self.assertRaises(error):
+                    self.register()
+                self.assertFalse(User.objects.filter(username="ada").exists())
+                self.assertNotIn(SESSION_KEY, self.client.session)
+                self.invitation.refresh_from_db()
+                self.assertIsNone(self.invitation.accepted_at)
+
+    def test_an_error_after_the_sign_in_keeps_the_account(self):
+        # Only invitation_accepted belongs to the transaction, not the project's sign-in receivers.
+        receiver = mock.Mock(side_effect=RuntimeError)
+        user_logged_in.connect(receiver, weak=False, dispatch_uid="t")
+        self.addCleanup(user_logged_in.disconnect, dispatch_uid="t")
+        with self.assertRaises(RuntimeError):
+            self.register()
+        self.assertTrue(User.objects.filter(username="ada").exists())
 
     def test_a_passkey_without_a_resident_key_is_refused(self):
         created = self.authenticator.create(self.options().json())

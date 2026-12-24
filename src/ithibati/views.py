@@ -45,7 +45,7 @@ from ithibati.forms import (
 )
 from ithibati.models import AddressRequest, Invitation, Passkey, RecoveryCode
 from ithibati.payload import json_body
-from ithibati.signals import signed_out_everywhere
+from ithibati.signals import invitation_accepted, signed_out_everywhere
 
 CHALLENGE_KEY = "ithibati.challenge"
 REGISTRATION_KEY = "ithibati.registration"
@@ -224,36 +224,40 @@ def registration(request: HttpRequest) -> JsonResponse:
     pending = request.session.pop(REGISTRATION_KEY, None)
     if verified is None or not pending:
         return _refused("passkey_refused")
-    try:
-        with transaction.atomic():
-            invitation = (
-                Invitation.objects.select_for_update()
-                .usable()
-                .filter(pk=pending["invitation"])
-                .first()
-            )
-            if invitation is None:
-                return _refused("invitation_unknown")
-            form = account_form(pending["username"])
-            if not form.is_valid():
-                return _refused("username_invalid")
-            user = form.save(commit=False)
-            user.set_unusable_password()
-            user.is_staff = user.is_superuser = invitation.grants_admin
-            user.save()
-            Passkey.objects.create(
-                user=user,
-                credential_id=verified.credential_id,
-                public_key=verified.credential_public_key,
-                sign_count=verified.sign_count,
-                user_handle=base64url_to_bytes(pending["handle"]),
-            )
-            invitation.accepted_at = timezone.now()
-            invitation.save(update_fields=["accepted_at"])
-            codes = RecoveryCode.replace_for(user)
-    except IntegrityError:
-        # Another registration took the username or the passkey in the meantime.
-        return _refused("username_invalid")
+    # The outer block: an error in a receiver of invitation_accepted undoes the account.
+    with transaction.atomic():
+        try:
+            with transaction.atomic():
+                invitation = (
+                    Invitation.objects.select_for_update()
+                    .usable()
+                    .filter(pk=pending["invitation"])
+                    .first()
+                )
+                if invitation is None:
+                    return _refused("invitation_unknown")
+                form = account_form(pending["username"])
+                if not form.is_valid():
+                    return _refused("username_invalid")
+                user = form.save(commit=False)
+                user.set_unusable_password()
+                user.is_staff = user.is_superuser = invitation.grants_admin
+                user.save()
+                Passkey.objects.create(
+                    user=user,
+                    credential_id=verified.credential_id,
+                    public_key=verified.credential_public_key,
+                    sign_count=verified.sign_count,
+                    user_handle=base64url_to_bytes(pending["handle"]),
+                )
+                invitation.accepted_at = timezone.now()
+                invitation.save(update_fields=["accepted_at"])
+                codes = RecoveryCode.replace_for(user)
+        except IntegrityError:
+            # Another registration took the username or the passkey in the meantime.
+            return _refused("username_invalid")
+        # Outside the try, which would report a receiver's IntegrityError as a taken username.
+        invitation_accepted.send(sender=registration, user=user, invitation=invitation)
     login(request, user, backend=BACKEND)
     return JsonResponse(
         {"recovery_codes": codes, "redirect": resolve_url(settings.LOGIN_REDIRECT_URL)}

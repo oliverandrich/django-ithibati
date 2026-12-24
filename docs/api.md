@@ -58,6 +58,8 @@ Load them with `{% load ithibati %}`.
 ```{eval-rst}
 .. autodata:: ithibati.signals.signed_out_everywhere
    :annotation:
+.. autodata:: ithibati.signals.invitation_accepted
+   :annotation:
 ```
 
 ## Testing

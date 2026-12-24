@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### 🚀 Features
+- **The signal `invitation_accepted` names the account and the invitation when a person joins.**
+  A receiver runs in the transaction that creates the account, and its error undoes the registration.
+
 ## 0.2.0 (2026-12-22)
 
 ### 💥 Breaking Changes

@@ -43,6 +43,8 @@ src/ithibati/
   That form is built per call, since a project may choose `USERNAME_FIELD` at setup.
   `checks.check_identifiers` (`ithibati.E002`, tagged database) refuses accounts without one.
 - Challenges live in the session; `_take_challenge()` removes one before it is checked, so it serves once.
+- `registration()` sends `invitation_accepted` inside the transaction that creates the account.
+  `login()` follows after it, so a project's sign-in receivers cannot undo the account.
 - `passkeys.mjs` reads no cookie and no meta tag.
   It sends the header and token that `{% csrf_attributes %}` renders onto its element.
   The tag follows `CSRF_HEADER_NAME` and works with `CSRF_USE_SESSIONS`.
