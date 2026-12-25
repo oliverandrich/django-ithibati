@@ -19,6 +19,7 @@ from ithibati import conf
 
 def digest(secret: str) -> str:
     """The stored form of a token or code. They carry 80 bits or more, so SHA-256 suffices."""
+
     return hashlib.sha256(secret.encode()).hexdigest()
 
 
@@ -27,6 +28,7 @@ def fragment_link(view_name: str, token: str) -> str:
 
     No request carries the fragment, so no access log or Referer records the token.
     """
+
     return f"{conf.origin()}{reverse(view_name)}#{token}"
 
 
@@ -73,21 +75,26 @@ class RecoveryCode(models.Model):
         With `user`, only that account's codes count; a stranger's code stays unspent.
         Returns (None, []) for an unknown or spent code, or an inactive account.
         """
+
         if not isinstance(code, str):
             return None, []
+
         # People type codes with spaces, hyphens or capitals.
         normal = "".join(code.split()).replace("-", "").lower()
         candidates = cls.objects.filter(code_hash=digest(normal), used_at__isnull=True)
         if user is not None:
             candidates = candidates.filter(user=user)
+
         found = candidates.first()
         if found is None:
             return None, []
+
         with transaction.atomic():
             # The account lock makes two last codes spent at once agree on the refill.
             user = get_user_model().objects.select_for_update().get(pk=found.user_id)
             if not user.is_active:
                 return None, []
+
             spent = cls.objects.filter(pk=found.pk, used_at__isnull=True).update(
                 used_at=timezone.now()
             )
@@ -100,6 +107,7 @@ class RecoveryCode(models.Model):
     @classmethod
     def replace_for(cls, user) -> list[str]:
         """Replaces the account's codes with new ones and returns them in plain text, once."""
+
         # 10 random bytes, 80 bits, as 16 lower-case base32 characters.
         count = conf.recovery_code_count()
         codes = [base64.b32encode(os.urandom(10)).decode().lower() for _ in range(count)]
@@ -108,6 +116,7 @@ class RecoveryCode(models.Model):
             get_user_model().objects.select_for_update().get(pk=user.pk)
             cls.objects.filter(user=user).delete()
             cls.objects.bulk_create(cls(user=user, code_hash=digest(code)) for code in codes)
+
         return codes
 
 
@@ -122,10 +131,12 @@ class InvitationQuerySet(models.QuerySet):
 
         A withdrawn invitation expires like an open one.
         """
+
         return self.filter(accepted_at__isnull=True, expires_at__lte=timezone.now())
 
     def naming(self, identifier: str):
         """The usable invitations bound to `identifier`; one open invitation per address."""
+
         return self.usable().filter(identifier=identifier)
 
 
@@ -164,6 +175,7 @@ class Invitation(models.Model):
         cls, *, note: str = "", identifier: str = "", invited_by=None, grants_admin: bool = False
     ) -> tuple["Invitation", str]:
         """A new invitation and its token. Only the digest is stored; show the token once."""
+
         token = secrets.token_urlsafe(32)
         invitation = cls.objects.create(
             token_hash=digest(token),
@@ -181,6 +193,7 @@ class Invitation(models.Model):
 
     def withdraw(self) -> bool:
         """Ends the link; False if it was accepted, withdrawn or expired meanwhile."""
+
         # The new digest ends the link for ithibati 0.1.2 too, which ignores withdrawn_at.
         unknown = digest(secrets.token_urlsafe(32))
         usable = type(self).objects.all().usable().filter(pk=self.pk)
@@ -194,6 +207,7 @@ class Invitation(models.Model):
     @classmethod
     def find(cls, token: object) -> "Invitation | None":
         """The usable invitation that `token` opens, or None."""
+
         if not isinstance(token, str) or not token:
             return None
         return cls.objects.filter(token_hash=digest(token)).usable().first()

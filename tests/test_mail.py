@@ -38,6 +38,7 @@ class FrameTest(SimpleTestCase):
             TEMPLATES=[{**settings.TEMPLATES[0], "DIRS": [frame, *settings.TEMPLATES[0]["DIRS"]]}]
         ):
             htmls = self.send_all()
+
         self.assertEqual(len(htmls), len(MAILS))
         for html in htmls:
             self.assertIn("The project's frame", html)

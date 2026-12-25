@@ -34,6 +34,7 @@ class PasskeyBackend(ModelBackend):
     ):
         if credential is None or challenge is None:
             return None
+
         try:
             data: dict[str, Any] = (
                 json.loads(credential) if isinstance(credential, str) else credential
@@ -42,12 +43,15 @@ class PasskeyBackend(ModelBackend):
             handle = base64url_to_bytes(data["response"].get("userHandle") or "")
         except REFUSED:
             return None
+
         passkey = Passkey.objects.select_related("user").filter(credential_id=credential_id).first()
         if passkey is None or not self.user_can_authenticate(passkey.user):
             return None
+
         # py_webauthn does not compare the user handle with the passkey's account.
         if handle and handle != bytes(passkey.user_handle):
             return None
+
         try:
             verified = verify_authentication_response(
                 credential=data,
@@ -59,6 +63,7 @@ class PasskeyBackend(ModelBackend):
             )
         except REFUSED:
             return None
+
         passkey.sign_count = verified.new_sign_count
         passkey.last_used_at = timezone.now()
         passkey.save(update_fields=["sign_count", "last_used_at"])

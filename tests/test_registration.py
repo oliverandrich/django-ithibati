@@ -50,6 +50,7 @@ class RegistrationTest(TestCase):
 
     def test_options_ask_for_a_discoverable_passkey(self):
         options = self.options().json()
+
         self.assertEqual(options["rp"]["id"], RP_ID)
         self.assertEqual(options["user"]["name"], "ada")
         self.assertEqual(options["authenticatorSelection"]["residentKey"], "required")
@@ -61,6 +62,7 @@ class RegistrationTest(TestCase):
     def test_an_unknown_expired_or_used_invitation_is_refused(self):
         invitation("expired", expires_at=timezone.now() - timedelta(seconds=1))
         invitation("used", accepted_at=timezone.now())
+
         for token in ("unknown", "expired", "used"):
             with self.subTest(token=token):
                 response = self.options(token=token)
@@ -81,10 +83,12 @@ class RegistrationTest(TestCase):
         invitation("bound", identifier="ada@example.org")
         with addressed(), keeps_spaces:
             response = self.options(token="bound", username=" ada@example.org ")
+
         self.assertEqual(response.json()["user"]["name"], "ada@example.org")
 
     def test_a_taken_or_invalid_username_is_refused(self):
         account(username="taken")
+
         for username in ("taken", "", "no spaces"):
             with self.subTest(username=username):
                 response = self.options(username=username)
@@ -95,13 +99,16 @@ class RegistrationTest(TestCase):
     def test_a_registration_creates_the_account_and_signs_it_in(self):
         response = self.register()
         self.assertEqual(response.status_code, 200)
+
         user = User.objects.get(username="ada")
         self.assertFalse(user.has_usable_password())
         self.assertFalse(user.is_staff)
         self.assertEqual(self.client.session[SESSION_KEY], str(user.pk))
+
         passkey = Passkey.objects.get(user=user)
         self.assertEqual(bytes(passkey.credential_id), self.authenticator.credential_id)
         self.assertEqual(bytes(passkey.user_handle), self.authenticator.user_handle)
+
         self.invitation.refresh_from_db()
         self.assertIsNotNone(self.invitation.accepted_at)
 
@@ -140,6 +147,7 @@ class RegistrationTest(TestCase):
         self.on_acceptance(receiver)
         self.register()
         user = User.objects.get(username="ada")
+
         self.assertEqual(received, [(user, self.invitation, True)])
 
     def test_a_refused_registration_sends_no_signal(self):
@@ -148,19 +156,23 @@ class RegistrationTest(TestCase):
         created = self.authenticator.create(self.options().json())
         Invitation.objects.update(accepted_at=timezone.now())
         self.post("ithibati:registration", {"credential": created})
+
         self.assertEqual(received, [])
 
     def test_an_error_in_a_receiver_undoes_the_registration(self):
         # An IntegrityError too: the answer "username_invalid" would hide the receiver's fault.
         receiver = mock.Mock()
         self.on_acceptance(receiver)
+
         for error in (RuntimeError, IntegrityError):
             with self.subTest(error=error.__name__):
                 receiver.side_effect = error
                 with self.assertRaises(error):
                     self.register()
+
                 self.assertFalse(User.objects.filter(username="ada").exists())
                 self.assertNotIn(SESSION_KEY, self.client.session)
+
                 self.invitation.refresh_from_db()
                 self.assertIsNone(self.invitation.accepted_at)
 
@@ -171,6 +183,7 @@ class RegistrationTest(TestCase):
         credential = self.authenticator.create(self.options().json())
         with self.assertRaises(RuntimeError):
             self.post("ithibati:registration", {"credential": credential})
+
         receiver.side_effect = None
         response = self.post("ithibati:registration", {"credential": credential})
         self.assertEqual(response.status_code, 400)
@@ -190,6 +203,7 @@ class RegistrationTest(TestCase):
         receiver = mock.Mock(side_effect=RuntimeError)
         user_logged_in.connect(receiver, weak=False, dispatch_uid="t")
         self.addCleanup(user_logged_in.disconnect, dispatch_uid="t")
+
         with self.assertRaises(RuntimeError):
             self.register()
         self.assertTrue(User.objects.filter(username="ada").exists())
@@ -215,6 +229,7 @@ class RegistrationTest(TestCase):
         response = self.post(
             "ithibati:registration", {"credential": self.authenticator.create(options)}
         )
+
         self.assertEqual(response.status_code, 400)
         self.assertFalse(User.objects.exists())
 
@@ -226,6 +241,7 @@ class RegistrationTest(TestCase):
                 response = self.post("ithibati:registration", {"credential": sent})
                 self.assertEqual(response.status_code, 400)
                 self.assertEqual(response.json(), {"error": "passkey_refused"})
+
         self.assertFalse(User.objects.exists())
 
     def test_a_registration_without_options_is_refused(self):

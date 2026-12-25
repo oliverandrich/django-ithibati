@@ -11,6 +11,7 @@ from ithibati.validators import AddressValidator
 
 def normalized_identifier(identifier: str) -> str:
     """`identifier` as the user model stores it, without the spaces around it."""
+
     # As a form field strips them; Django's own normalize_username() keeps them.
     return get_user_model().normalize_username(identifier.strip())
 
@@ -20,20 +21,24 @@ def account_form(identifier: object) -> forms.ModelForm:
 
     Built per call: USERNAME_FIELD names the field, and a project may set it at setup.
     """
+
     user_model = get_user_model()
     field = conf.username_field()
     form_class = forms.modelform_factory(user_model, fields=[field])
     form = form_class({field: identifier})
+
     # A model whose identifier fields are nullable, one per mode, still needs this one.
     form.fields[field].required = True
     if conf.identifier() == "email":
         form.fields[field].validators.append(AddressValidator())
+
     return form
 
 
 def identifier_errors(identifier: object) -> list[str]:
     """Why a new account could not take `identifier`: the user model's validators and
     uniqueness. Empty when it could."""
+
     form = account_form(identifier)
     if form.is_valid():
         return []
@@ -43,6 +48,7 @@ def identifier_errors(identifier: object) -> list[str]:
 def address_errors(address: str) -> list[str]:
     """Why no account or invitation could take `address`: identifier_errors(), or an open
     invitation that names it already."""
+
     errors = identifier_errors(address)
     if not errors and Invitation.objects.all().naming(address).exists():
         errors = [str(_("An open invitation names this address already."))]
@@ -66,6 +72,7 @@ class InvitationForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
+
         if conf.identifier() == "email":
             self.fields["identifier"].required = True
             self.fields["note"].label = _("Note (optional)")

@@ -55,6 +55,7 @@ class CatalogueTest(SimpleTestCase):
             shutil.copytree(PACKAGE, copy, ignore=shutil.ignore_patterns("__pycache__"))
             with contextlib.chdir(copy):
                 call_command("makemessages", locale=["de"], no_obsolete=True, verbosity=0)
+
             # msgcmp counts a missing text, an empty translation and a fuzzy one as failures.
             result = subprocess.run(
                 ["msgcmp", CATALOGUE, copy / CATALOGUE.relative_to(PACKAGE)],
@@ -62,6 +63,7 @@ class CatalogueTest(SimpleTestCase):
                 text=True,
                 check=False,
             )
+
             self.assertEqual(result.returncode, 0, f"run `mise run messages`:\n{result.stderr}")
 
 
@@ -73,8 +75,10 @@ class HashedNamesTest(SimpleTestCase):
             storages = {"staticfiles": {"BACKEND": "tests.hashed_storage.ModuleStorage"}}
             with override_settings(STATIC_ROOT=root, STORAGES=storages):
                 call_command("collectstatic", interactive=False, verbosity=0)
+
             hashed = re.compile(r"^[a-z_]+\.[0-9a-f]{12}\.mjs$")
             modules = [m for m in Path(root, "ithibati").iterdir() if hashed.match(m.name)]
+
             self.assertTrue(modules)
             for module in modules:
                 for name in re.findall(r'from "(\./[^"]+)"', module.read_text()):

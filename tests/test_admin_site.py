@@ -17,6 +17,7 @@ User = get_user_model()
 class AdminSiteTest(TestCase):
     def landing(self, path, status=302):
         """Where the browser ends up: the admin sends refusals through its login URL first."""
+
         response = self.client.get(path, follow=True)
         chain = [unquote(url) for url, _status in response.redirect_chain]
         return chain[-1] if chain else response.status_code

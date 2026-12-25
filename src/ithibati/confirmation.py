@@ -16,6 +16,7 @@ KEY = "ithibati.confirmed"
 
 def confirm(request: HttpRequest, key: str = KEY, user=None) -> None:
     """Records a confirmation of `user`, by default the request's account, under `key`."""
+
     # Bound to the account, so a session that changes hands carries no confirmation along.
     # As text, since the session's JSON takes no UUID.
     pk = str((user or request.user).pk)
@@ -28,16 +29,19 @@ def is_recent(request: HttpRequest, key: str = KEY) -> bool:
     A project can record a confirmation of its own under another key, for one purpose.
     Every key uses the window of ITHIBATI["CONFIRMATION_SECONDS"].
     """
+
     stored = request.session.get(key)
     # Sessions from ithibati 0.1.2 and earlier hold a number.
     if not stored or str(stored["user"]) != str(request.user.pk):
         return False
+
     age = timezone.now().timestamp() - stored["at"]
     return 0 <= age <= conf.confirmation_window().total_seconds()
 
 
 def confirm_url(next_url: str) -> str:
     """The confirm page, which returns to `next_url` after the confirmation."""
+
     return f"{reverse('ithibati:confirm')}?{urlencode({'next': next_url}, safe='/')}"
 
 

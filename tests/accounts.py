@@ -14,6 +14,7 @@ from tests.testapp.models import User
 @contextmanager
 def addressed():
     """Names accounts by their address, as a project with USERNAME_FIELD = "email" does."""
+
     with mock.patch.object(User, "USERNAME_FIELD", "email"):
         yield
 
@@ -23,6 +24,7 @@ def account(**fields):
 
     Both identifier fields are nullable, and model_bakery leaves nullable fields empty.
     """
+
     name = secrets.token_hex(6)
     default = f"{name}@example.org" if conf.identifier() == "email" else name
     fields.setdefault(User.USERNAME_FIELD, default)

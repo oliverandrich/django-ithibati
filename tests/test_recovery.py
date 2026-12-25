@@ -30,6 +30,7 @@ class RecoveryTest(TestCase):
         response = self.recover(self.codes[0])
         self.assertRedirects(response, "/", fetch_redirect_response=False)
         self.assertEqual(self.client.session[SESSION_KEY], str(self.user.pk))
+
         self.client.logout()
         response = self.recover(self.codes[0])
         self.assertEqual(response.status_code, 200)
@@ -53,6 +54,7 @@ class RecoveryTest(TestCase):
             self.assertRaises(RuntimeError),
         ):
             RecoveryCode.replace_for(self.user)
+
         self.assertEqual(RecoveryCode.objects.filter(user=self.user).count(), 12)
 
     def test_an_unknown_code_is_refused(self):
@@ -71,12 +73,15 @@ class RecoveryTest(TestCase):
         for code in self.codes[:-1]:
             self.recover(code)
             self.client.logout()
+
         response = self.recover(self.codes[-1])
         self.assertEqual(response.status_code, 200)
+
         fresh = response.context["recovery_codes"]
         self.assertEqual(len(fresh), 12)
         for code in fresh:
             self.assertContains(response, code)
+
         stored = set(
             RecoveryCode.objects.filter(user=self.user).values_list("code_hash", flat=True)
         )
@@ -96,6 +101,7 @@ class RecoveryTest(TestCase):
 class ConcurrentRecoveryTest(TransactionTestCase):
     def twice_at_once(self, call) -> list:
         """What two threads return that run `call` at the same time."""
+
         results = []
 
         def run():
@@ -109,6 +115,7 @@ class ConcurrentRecoveryTest(TransactionTestCase):
             thread.start()
         for thread in threads:
             thread.join()
+
         return results
 
     def test_two_requests_with_one_code_sign_in_once(self):
@@ -123,6 +130,7 @@ class ConcurrentRecoveryTest(TransactionTestCase):
 
         with mock.patch("ithibati.models.transaction.atomic", atomic_after_both_lookups):
             results = self.twice_at_once(lambda: RecoveryCode.redeem(code)[0])
+
         self.assertEqual(sorted(result is None for result in results), [False, True])
 
     def test_two_replacements_at_once_leave_one_set(self):
@@ -138,4 +146,5 @@ class ConcurrentRecoveryTest(TransactionTestCase):
 
         with mock.patch("ithibati.models.digest", digest_after_both_deletions):
             self.twice_at_once(lambda: RecoveryCode.replace_for(user))
+
         self.assertEqual(RecoveryCode.objects.filter(user=user).count(), 12)

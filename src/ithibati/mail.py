@@ -21,6 +21,7 @@ def send(name: str, address: str, context: dict) -> bool:
     A caller keeps a fallback, such as showing the link, so a broken template or setting must
     not end the request.
     """
+
     context = {"site_name": conf.rp_name(), **context}
     try:
         subject = render_to_string(f"ithibati/email/{name}_subject.txt", context)
@@ -30,6 +31,7 @@ def send(name: str, address: str, context: dict) -> bool:
             render_to_string(f"ithibati/email/{name}.txt", context),
             to=[address],
         )
+
         html = render_to_string(f"ithibati/email/{name}.html", context)
         message.attach_alternative(html, "text/html")
         message.send()
@@ -37,4 +39,5 @@ def send(name: str, address: str, context: dict) -> bool:
         # The address stays out of the log.
         logger.exception("The %s mail did not go out.", name)
         return False
+
     return True

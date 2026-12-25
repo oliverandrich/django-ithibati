@@ -41,4 +41,5 @@ class SecretsAreNotStoredTest(TestCase):
         ).json()
         credential = SoftAuthenticator(RP_ID, ORIGIN).create(options)
         response = post_json(self.client, "ithibati:registration", {"credential": credential})
+
         self.assert_not_stored(response, response.json()["recovery_codes"][0])

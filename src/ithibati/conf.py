@@ -85,6 +85,7 @@ def base_template() -> str:
 
 def username_field() -> str:
     """The name of the user model's identifying field, its USERNAME_FIELD."""
+
     # Django leaves USERNAME_FIELD to the subclass, so django-stubs omits it on AbstractBaseUser.
     return cast(str, get_user_model().USERNAME_FIELD)  # ty: ignore[invalid-attribute-access]
 
@@ -94,5 +95,6 @@ def identifier() -> str:
 
     The model decides, so no setting can contradict it.
     """
+
     field = get_user_model()._meta.get_field(username_field())
     return "email" if isinstance(field, models.EmailField) else "username"

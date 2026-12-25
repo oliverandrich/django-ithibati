@@ -34,6 +34,7 @@ class PasskeysPageTest(TestCase):
         self.passkey.save()
         baker.make(Passkey, label="Someone else's")
         page = self.client.get(reverse("ithibati:passkeys"))
+
         self.assertContains(page, "Laptop")
         self.assertNotContains(page, "Someone else")
 
@@ -47,6 +48,7 @@ class PasskeysPageTest(TestCase):
     def test_another_account_s_passkey_is_out_of_reach(self):
         other = baker.make(Passkey)
         self.confirmed()
+
         self.assertEqual(
             self.client.post(
                 reverse("ithibati:rename_passkey", args=[other.pk]), {"label": "x"}
@@ -67,6 +69,7 @@ class PasskeysPageTest(TestCase):
     def test_deleting_needs_a_recent_confirmation(self):
         enrol(self.user)
         response = self.client.post(reverse("ithibati:delete_passkey", args=[self.passkey.pk]))
+
         # Back to the list, since the deletion itself takes a POST only.
         self.assertRedirects(
             response,
@@ -83,6 +86,7 @@ class PasskeysPageTest(TestCase):
 
     def test_adding_needs_a_recent_confirmation(self):
         response = self.post_json("ithibati:add_passkey_options", {})
+
         self.assertEqual(response.status_code, 403)
         self.assertEqual(
             response.json(),
@@ -95,6 +99,7 @@ class PasskeysPageTest(TestCase):
     def test_options_keep_the_account_s_handle_and_exclude_its_passkeys(self):
         self.confirmed()
         options = self.post_json("ithibati:add_passkey_options", {}).json()
+
         self.assertEqual(options["user"]["id"], bytes_to_base64url(bytes(self.passkey.user_handle)))
         self.assertEqual(options["user"]["name"], self.user.username)
         self.assertEqual(
@@ -110,6 +115,7 @@ class PasskeysPageTest(TestCase):
         response = self.post_json("ithibati:add_passkey", {"credential": new.create(options)})
         self.assertEqual(response.json(), {"redirect": reverse("ithibati:passkeys")})
         self.assertEqual(Passkey.objects.filter(user=self.user).count(), 2)
+
         request_options = generate_authentication_options(rp_id=RP_ID)
         credential = new.get(json.loads(options_to_json(request_options)))
         user = authenticate(
@@ -123,19 +129,23 @@ class PasskeysPageTest(TestCase):
         session = self.client.session
         del session[confirmation.KEY]
         session.save()
+
         response = self.post_json(
             "ithibati:add_passkey", {"credential": SoftAuthenticator(RP_ID, ORIGIN).create(options)}
         )
+
         self.assertEqual(response.status_code, 403)
         self.assertEqual(Passkey.objects.filter(user=self.user).count(), 1)
 
     def test_a_passkey_cannot_be_added_twice(self):
         self.confirmed()
         options = self.post_json("ithibati:add_passkey_options", {}).json()
+
         # The same authenticator again, which a browser would prevent through excludeCredentials.
         response = self.post_json(
             "ithibati:add_passkey", {"credential": self.authenticator.create(options)}
         )
+
         self.assertEqual(response.status_code, 400)
         self.assertEqual(Passkey.objects.filter(user=self.user).count(), 1)
 
@@ -146,10 +156,12 @@ class RenameRefusedTest(TestCase):
         enrol(user)
         passkey = Passkey.objects.get(user=user)
         self.client.force_login(user)
+
         response = self.client.post(
             reverse("ithibati:rename_passkey", args=[passkey.pk]), {"label": "x" * 101}
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'role="alert"')
+
         passkey.refresh_from_db()
         self.assertEqual(passkey.label, "")

@@ -65,15 +65,18 @@ def _issue_challenge(request: HttpRequest, purpose: str, challenge: bytes) -> No
 
 def _take_challenge(request: HttpRequest, purpose: str) -> bytes | None:
     """The open challenge of `purpose`, removed from the session so it is used once."""
+
     stored = request.session.pop(CHALLENGE_KEY, None)
     if not stored:
         return None
+
     try:
         # Now, since Django saves no session for a 500 and the challenge would stay open.
         request.session.save()
     except UpdateError:
         # The session was deleted meanwhile, such as by signing out in another tab.
         return None
+
     if stored["purpose"] != purpose:
         return None
     if stored["expires"] < timezone.now().timestamp():
@@ -97,6 +100,7 @@ def _creation_options(
     request: HttpRequest, purpose: str, *, user_id: bytes, user_name: str, exclude=()
 ) -> JsonResponse:
     """Options for navigator.credentials.create(), with an open challenge for `purpose`."""
+
     options = generate_registration_options(
         rp_id=conf.rp_id(),
         rp_name=conf.rp_name(),
@@ -111,6 +115,7 @@ def _creation_options(
         exclude_credentials=[PublicKeyCredentialDescriptor(id=bytes(c)) for c in exclude],
     )
     _issue_challenge(request, purpose, options.challenge)
+
     data = json.loads(options_to_json(options))
     # py_webauthn has no parameter for extensions. credProps makes the browser report
     # whether the new passkey is discoverable.
@@ -120,15 +125,18 @@ def _creation_options(
 
 def _verify_creation(request: HttpRequest, purpose: str, credential: Any):
     """The verified new passkey, or None. Spends the open challenge of `purpose` either way."""
+
     challenge = _take_challenge(request, purpose)
     if not challenge or not isinstance(credential, dict):
         return None
+
     # A passkey must be discoverable, or the account could not sign in without a username.
     # A browser that does not know credProps leaves rk out; only an explicit False refuses.
     results = credential.get("clientExtensionResults")
     cred_props = results.get("credProps") if isinstance(results, dict) else None
     if isinstance(cred_props, dict) and cred_props.get("rk") is False:
         return None
+
     try:
         return verify_registration_response(
             credential=credential,
@@ -142,6 +150,7 @@ def _verify_creation(request: HttpRequest, purpose: str, credential: Any):
 
 def _asserted_account(request: HttpRequest, credential: Any):
     """The account whose passkey signed the open challenge, or None. Spends the challenge."""
+
     challenge = _take_challenge(request, "authentication")
     if not challenge:
         return None
@@ -174,6 +183,7 @@ def authentication(request: HttpRequest) -> JsonResponse:
     user = _asserted_account(request, body.get("credential"))
     if user is None:
         return _refused("passkey_refused")
+
     login(request, user)
     # The confirm page asks for the same assertion, so a passkey sign-in counts as one.
     confirm(request)
@@ -187,6 +197,7 @@ def invite_page(request: HttpRequest) -> HttpResponse:
 
 def _identifier_field(autofill: str = "") -> dict[str, str]:
     """The label, input type and autocomplete of the account's identifier field."""
+
     if conf.identifier() == "email":
         return {"label": _("Email address"), "type": "email", "autocomplete": f"email{autofill}"}
     return {"label": _("Username"), "type": "text", "autocomplete": f"username{autofill}"}
@@ -195,6 +206,7 @@ def _identifier_field(autofill: str = "") -> dict[str, str]:
 @require_POST
 def invitation_identifier(request: HttpRequest) -> JsonResponse:
     """The identifier an invitation binds, so the invite page shows it; empty for an open one."""
+
     found = Invitation.find(json_body(request).get("token"))
     if found is None:
         return _refused("invitation_unknown")
@@ -207,15 +219,18 @@ def registration_options(request: HttpRequest) -> HttpResponse:
     invitation = Invitation.find(body.get("token"))
     if invitation is None:
         return _refused("invitation_unknown")
+
     username = body.get("username")
     if isinstance(username, str):
         # The user model's own hook; a project may trim, lower or otherwise normalise there.
         username = normalized_identifier(username)
+
     messages = identifier_errors(username)
     if invitation.identifier and username != invitation.identifier:
         messages = [_("This invitation belongs to another address.")]
     if messages:
         return JsonResponse({"error": "username_invalid", "messages": messages}, status=400)
+
     # WebAuthn's user.id: random, so it reveals nothing about the account.
     handle = os.urandom(32)
     request.session[REGISTRATION_KEY] = {
@@ -223,6 +238,7 @@ def registration_options(request: HttpRequest) -> HttpResponse:
         "username": username,
         "handle": bytes_to_base64url(handle),
     }
+
     return _creation_options(request, "registration", user_id=handle, user_name=str(username))
 
 
@@ -233,6 +249,7 @@ def registration(request: HttpRequest) -> JsonResponse:
     pending = request.session.pop(REGISTRATION_KEY, None)
     if verified is None or not pending:
         return _refused("passkey_refused")
+
     # The outer block: an error in a receiver of invitation_accepted undoes the account.
     with transaction.atomic():
         try:
@@ -245,13 +262,16 @@ def registration(request: HttpRequest) -> JsonResponse:
                 )
                 if invitation is None:
                     return _refused("invitation_unknown")
+
                 form = account_form(pending["username"])
                 if not form.is_valid():
                     return _refused("username_invalid")
+
                 user = form.save(commit=False)
                 user.set_unusable_password()
                 user.is_staff = user.is_superuser = invitation.grants_admin
                 user.save()
+
                 Passkey.objects.create(
                     user=user,
                     credential_id=verified.credential_id,
@@ -259,14 +279,17 @@ def registration(request: HttpRequest) -> JsonResponse:
                     sign_count=verified.sign_count,
                     user_handle=base64url_to_bytes(pending["handle"]),
                 )
+
                 invitation.accepted_at = timezone.now()
                 invitation.save(update_fields=["accepted_at"])
                 codes = RecoveryCode.replace_for(user)
         except IntegrityError:
             # Another registration took the username or the passkey in the meantime.
             return _refused("username_invalid")
+
         # Outside the try, which would report a receiver's IntegrityError as a taken username.
         invitation_accepted.send(sender=registration, user=user, invitation=invitation)
+
     login(request, user, backend=BACKEND)
     return JsonResponse(
         {"recovery_codes": codes, "redirect": resolve_url(settings.LOGIN_REDIRECT_URL)}
@@ -280,6 +303,7 @@ def _code_page(
 
     With `account`, only its codes count.
     """
+
     form = RecoveryForm(request.POST or None)
     next_url = request.POST.get("next") or request.GET.get("next", "")
     context = {"base_template": conf.base_template(), "form": form, "next": next_url}
@@ -291,15 +315,18 @@ def _code_page(
             accept(user)
             if not fresh:
                 return redirect(_next_url(request, next_url))
+
             # The last code is spent; the new set is shown once, here.
             context["recovery_codes"] = fresh
             context["continue_url"] = _next_url(request, next_url)
+
     return render(request, template, context)
 
 
 @never_cache
 def recover(request: HttpRequest) -> HttpResponse:
     """Signs in with a recovery code; a plain form, since signing in changes the whole page."""
+
     return _code_page(
         request, "ithibati/recover.html", lambda user: login(request, user, backend=BACKEND)
     )
@@ -328,6 +355,7 @@ def invitations(request: HttpRequest) -> HttpResponse:
                 identifier=form.cleaned_data.get("identifier", ""),
                 invited_by=request.user,
             )
+
             link = Invitation.link(token)
             mailed = {"link": link, "invitation": issued, "inviter": request.user}
             if issued.identifier and mail.send("invitation", issued.identifier, mailed):
@@ -336,11 +364,14 @@ def invitations(request: HttpRequest) -> HttpResponse:
                 # Shown in this answer only; the database keeps the digest.
                 context["link"] = link
                 context["failed_to"] = issued.identifier
+
             form = InvitationForm()
+
     pending = Invitation.objects.all().usable().select_related("invited_by").order_by("expires_at")
     # Administrators hold the permissions; everyone else sees their own invitations.
     if not _may(request, "ithibati.view_invitation"):
         pending = pending.filter(invited_by=request.user)
+
     context.update(form=form, pending=pending)
     return render(request, "ithibati/invitations.html", context)
 
@@ -351,6 +382,7 @@ def withdraw_invitation(request: HttpRequest, pk: int) -> HttpResponse:
     pending = Invitation.objects.all().usable()
     if not _may(request, "ithibati.delete_invitation"):
         pending = pending.filter(invited_by=request.user)
+
     if not get_object_or_404(pending, pk=pk).withdraw():
         raise Http404
     return redirect("ithibati:invitations")
@@ -360,6 +392,7 @@ def withdraw_invitation(request: HttpRequest, pk: int) -> HttpResponse:
 @login_required
 def confirm_page(request: HttpRequest) -> HttpResponse:
     """Confirms the signed-in account with a passkey, or here with a recovery code."""
+
     return _code_page(
         request, "ithibati/confirm.html", lambda _user: confirm(request), account=request.user
     )
@@ -374,6 +407,7 @@ def confirmation(request: HttpRequest) -> JsonResponse:
         return _refused("passkey_refused")
     if user.pk != request.user.pk:
         return _refused("account_mismatch")
+
     confirm(request)
     return JsonResponse({"redirect": _next_url(request, body.get("next"))})
 
@@ -384,6 +418,7 @@ def recovery_codes(request: HttpRequest) -> HttpResponse:
     context: dict[str, Any] = {"base_template": conf.base_template()}
     if request.method == "POST":
         context["recovery_codes"] = RecoveryCode.replace_for(request.user)
+
     context["remaining"] = RecoveryCode.objects.filter(
         user=request.user, used_at__isnull=True
     ).count()
@@ -411,6 +446,7 @@ def rename_passkey(request: HttpRequest, pk: int) -> HttpResponse:
     form = PasskeyLabelForm(request.POST, instance=passkey)
     if not form.is_valid():
         return _passkeys_page(request, " ".join(str(error) for error in form.errors["label"]))
+
     form.save()
     return redirect("ithibati:passkeys")
 
@@ -421,6 +457,7 @@ def delete_passkey(request: HttpRequest, pk: int) -> HttpResponse:
     if not is_recent(request):
         # confirmation_required would lead back to this URL, which answers a GET with a 405.
         return redirect(_passkeys_after_confirmation())
+
     with transaction.atomic():
         # The account lock keeps two deletions at once from removing the last two passkeys.
         get_user_model().objects.select_for_update().get(pk=request.user.pk)
@@ -428,6 +465,7 @@ def delete_passkey(request: HttpRequest, pk: int) -> HttpResponse:
         if Passkey.objects.filter(user=request.user).count() <= 1:
             return _passkeys_page(request, _("The last passkey cannot be deleted."))
         passkey.delete()
+
     return redirect("ithibati:passkeys")
 
 
@@ -446,10 +484,12 @@ def _confirmation_missing() -> JsonResponse:
 def add_passkey_options(request: HttpRequest) -> JsonResponse:
     if not is_recent(request):
         return _confirmation_missing()
+
     existing = list(Passkey.objects.filter(user=request.user))
     # All passkeys of an account share its user handle.
     handle = bytes(existing[0].user_handle) if existing else os.urandom(32)
     request.session[ADD_PASSKEY_KEY] = bytes_to_base64url(handle)
+
     return _creation_options(
         request,
         "add_passkey",
@@ -464,10 +504,12 @@ def add_passkey_options(request: HttpRequest) -> JsonResponse:
 def add_passkey(request: HttpRequest) -> JsonResponse:
     if not is_recent(request):
         return _confirmation_missing()
+
     verified = _verify_creation(request, "add_passkey", json_body(request).get("credential"))
     handle = request.session.pop(ADD_PASSKEY_KEY, None)
     if verified is None or handle is None:
         return _refused("passkey_refused")
+
     try:
         # A savepoint, so the unique violation does not break an enclosing transaction.
         with transaction.atomic():
@@ -480,6 +522,7 @@ def add_passkey(request: HttpRequest) -> JsonResponse:
             )
     except IntegrityError:
         return _refused("passkey_refused")
+
     return JsonResponse({"redirect": reverse("ithibati:passkeys")})
 
 
@@ -487,11 +530,13 @@ def add_passkey(request: HttpRequest) -> JsonResponse:
 @require_POST
 def end_sessions(request: HttpRequest) -> HttpResponse:
     """Ends every session of the account, this one included."""
+
     user = get_user_model().objects.get(pk=request.user.pk)
     # Sessions carry a hash of the password field. A new unusable password changes it, so
     # Django refuses every existing session of the account.
     user.set_unusable_password()
     user.save(update_fields=["password"])
+
     signed_out_everywhere.send(sender=end_sessions, user=user)
     logout(request)
     return redirect(settings.LOGOUT_REDIRECT_URL or settings.LOGIN_URL)
@@ -499,6 +544,7 @@ def end_sessions(request: HttpRequest) -> HttpResponse:
 
 def _addressed() -> None:
     """Named accounts have no address, so the address pages do not exist for them."""
+
     if conf.identifier() != "email":
         raise Http404
 
@@ -509,13 +555,16 @@ def address_page(request: HttpRequest) -> HttpResponse:
 
     It needs a recent confirmation, so a stolen session cannot move the account quietly.
     """
+
     _addressed()
+
     context: dict[str, Any] = {"base_template": conf.base_template()}
     if request.method == "POST":
         try:
             address.request(request.user, request.POST.get("address", ""))
         except address.AddressError as error:
             context.update(error=str(error), value=request.POST.get("address", ""))
+
     pending = AddressRequest.objects.all().usable().filter(user=request.user).first()
     context.update(pending=pending)
     return render(request, "ithibati/address.html", context)
@@ -527,19 +576,24 @@ def address_confirm(request: HttpRequest) -> HttpResponse:
     The token follows "#", and passkeys.mjs puts it into the form. Only a button press
     confirms, so a mail scanner that opens the link changes nothing.
     """
+
     _addressed()
+
     context: dict[str, Any] = {"base_template": conf.base_template()}
     if request.user.is_authenticated:
         # One request per account, so the page can name its address before the token is read.
         pending = AddressRequest.objects.all().usable().filter(user=request.user).first()
         context["pending"] = pending
+
     if request.method == "POST":
         if not request.user.is_authenticated:
             return redirect(f"{resolve_url(settings.LOGIN_URL)}?next={request.path}")
+
         try:
             new, told = address.confirm(request.user, request.POST.get("token"))
         except address.AddressError as error:
             context["error"] = str(error)
         else:
             context.update(changed=new, told=told)
+
     return render(request, "ithibati/address_confirm.html", context)

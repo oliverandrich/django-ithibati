@@ -18,6 +18,7 @@ User = get_user_model()
 class IssueTest(TestCase):
     def test_only_the_digest_is_stored_and_the_link_carries_the_token(self):
         invitation, token = Invitation.issue(note="For Ada")
+
         self.assertEqual(invitation.token_hash, digest(token))
         self.assertGreaterEqual(len(token), 43)
         self.assertEqual(Invitation.link(token), f"https://testserver/invite/#{token}")
@@ -37,6 +38,7 @@ class InvitationPageTest(TestCase):
     def test_requires_an_account(self):
         self.client.logout()
         response = self.client.get(reverse("ithibati:invitations"))
+
         self.assertRedirects(
             response,
             f"{reverse('ithibati:login')}?next=/invitations/",
@@ -66,6 +68,7 @@ class InvitationPageTest(TestCase):
             created_at=timezone.now() - timedelta(hours=25)
         )
         self.invite()
+
         self.assertEqual(Invitation.objects.count(), 21)
 
     def test_lists_own_open_invitations(self):
@@ -79,7 +82,9 @@ class InvitationPageTest(TestCase):
             expires_at=later,
             accepted_at=timezone.now(),
         )
+
         page = self.client.get(reverse("ithibati:invitations"))
+
         self.assertContains(page, "mine")
         self.assertNotContains(page, "someone else")
         self.assertNotContains(page, "accepted")
@@ -112,6 +117,7 @@ class WithdrawTest(TestCase):
     def test_a_withdrawn_link_stops_working(self):
         invitation, token = Invitation.issue(note="For Ada", invited_by=self.user)
         self.withdraw(invitation)
+
         self.assertIsNone(Invitation.find(token))
         self.assertEqual(self.withdraw(invitation).status_code, 404)
         # ithibati 0.1.2 ignores withdrawn_at, so the digest goes as well.
@@ -123,13 +129,16 @@ class WithdrawTest(TestCase):
             self.client.post(reverse("ithibati:invitations"), {"note": "For Ada"})
             self.withdraw(Invitation.objects.get())
             response = self.client.post(reverse("ithibati:invitations"), {"note": "For Bob"})
+
         self.assertContains(response, "You can create 1 invitations in 24 hours.")
         self.assertFalse(Invitation.objects.filter(note="For Bob").exists())
 
     def test_a_withdrawn_invitation_expires_like_an_open_one(self):
         invitation = self.open_invitation(invited_by=self.user)
         self.withdraw(invitation)
+
         self.assertFalse(Invitation.objects.all().expired().exists())
+
         later = timezone.now() + timedelta(days=2)
         with mock.patch("ithibati.models.timezone.now", return_value=later):
             self.assertTrue(Invitation.objects.all().expired().exists())

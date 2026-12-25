@@ -51,6 +51,7 @@ class SoftAuthenticator:
 
     def create(self, options: dict) -> dict:
         """The JSON of a PublicKeyCredential from navigator.credentials.create(options)."""
+
         self.user_handle = base64url_to_bytes(options["user"]["id"])
         attested = (
             bytes(16)  # AAGUID
@@ -58,8 +59,10 @@ class SoftAuthenticator:
             + self.credential_id
             + self.cose_public_key
         )
+
         auth_data = self._auth_data(UP | UV | BE | BS | AT, attested)
         attestation = cbor2.dumps({"fmt": "none", "attStmt": {}, "authData": auth_data})
+
         return {
             "id": bytes_to_base64url(self.credential_id),
             "rawId": bytes_to_base64url(self.credential_id),
@@ -77,12 +80,14 @@ class SoftAuthenticator:
 
     def get(self, options: dict) -> dict:
         """The JSON of a PublicKeyCredential from navigator.credentials.get(options)."""
+
         self.sign_count += 1
         auth_data = self._auth_data(UP | UV | BE | BS)
         client_data = self._client_data("webauthn.get", options["challenge"])
         signature = self.key.sign(
             auth_data + hashlib.sha256(client_data).digest(), ec.ECDSA(hashes.SHA256())
         )
+
         return {
             "id": bytes_to_base64url(self.credential_id),
             "rawId": bytes_to_base64url(self.credential_id),
@@ -103,23 +108,28 @@ def enrol(user, *, rp_id: str | None = None, origin: str | None = None) -> SoftA
 
     The relying party defaults to ITHIBATI["ORIGIN"].
     """
+
     authenticator = SoftAuthenticator(
         rp_id or conf.rp_id(),
         origin or conf.origin(),
         user_handle=b"handle-" + str(user.pk).encode(),
     )
+
     Passkey.objects.create(
         user=user,
         credential_id=authenticator.credential_id,
         public_key=authenticator.cose_public_key,
         user_handle=authenticator.user_handle,
     )
+
     return authenticator
 
 
 def sign_in_confirmed(client, user) -> None:
     """Signs `user` in with a fresh passkey confirmation, as confirmation_required asks."""
+
     client.force_login(user)
+
     request = HttpRequest()
     # client.session loads a new object on each access; this one is changed and saved.
     request.session = client.session

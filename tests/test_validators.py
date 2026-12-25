@@ -9,6 +9,7 @@ class UsernameValidatorTest(SimpleTestCase):
         for value in ("ada", "ada_99", "a" * 30):
             with self.subTest(value=value):
                 UsernameValidator()(value)
+
         for value in ("", "Ada", "ada lovelace", "ada@example.org", "a" * 31):
             with self.subTest(value=value), self.assertRaises(ValidationError):
                 UsernameValidator()(value)
