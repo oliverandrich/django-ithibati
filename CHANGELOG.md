@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-25)
 
 ### 🚀 Features
 - **The signal `invitation_accepted` names the account and the invitation when a person joins.**
