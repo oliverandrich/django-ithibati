@@ -30,6 +30,7 @@ class CsrfAttributesTest(TestCase):
             (signed_in, "ithibati:confirm"),
             (signed_in, "ithibati:passkeys"),
         ]
+
         for client, name in pages:
             with self.subTest(name):
                 page = client.get(reverse(name))
@@ -42,5 +43,6 @@ class CsrfAttributesTest(TestCase):
         header, token = csrf_attributes(client.get(reverse("ithibati:login")))
         url = reverse("ithibati:authentication_options")
         self.assertEqual(client.post(url, "{}", content_type="application/json").status_code, 403)
+
         response = client.post(url, "{}", content_type="application/json", headers={header: token})
         self.assertEqual(response.status_code, 200)

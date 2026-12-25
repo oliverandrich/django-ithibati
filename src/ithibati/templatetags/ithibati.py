@@ -15,6 +15,7 @@ def csrf_attributes(context) -> str:
     The page renders them, so the script works with any CSRF_COOKIE_NAME, CSRF_HEADER_NAME,
     CSRF_USE_SESSIONS or CSRF_COOKIE_HTTPONLY.
     """
+
     # CSRF_HEADER_NAME is a WSGI environ key, such as HTTP_X_CSRFTOKEN for X-CSRFToken.
     header = settings.CSRF_HEADER_NAME.removeprefix("HTTP_").replace("_", "-")
     return format_html(

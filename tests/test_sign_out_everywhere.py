@@ -22,6 +22,7 @@ class SignOutEverywhereTest(TestCase):
         response = self.end()
         self.assertRedirects(response, reverse("ithibati:login"), fetch_redirect_response=False)
         self.assertNotIn(SESSION_KEY, self.client.session)
+
         on_other_device = self.other_device.get(reverse("ithibati:passkeys"))
         self.assertEqual(on_other_device.status_code, 302)
         self.assertTrue(on_other_device["Location"].startswith(reverse("ithibati:login")))
@@ -47,6 +48,7 @@ class SignOutEverywhereTest(TestCase):
             self.end()
         finally:
             signed_out_everywhere.disconnect(dispatch_uid="t")
+
         self.assertEqual(received, [self.user])
 
     def test_only_a_post_ends_sessions(self):

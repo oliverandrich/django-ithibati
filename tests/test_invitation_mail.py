@@ -31,12 +31,14 @@ class AddressedInvitationTest(AddressedTests, TestCase):
         self.assertEqual(invitation.identifier, "ada@example.org")
         self.assertContains(page, "The invitation went to ada@example.org.")
         self.assertNotContains(page, "/invite/#")
+
         [message] = mail.outbox
         assert isinstance(message, mail.EmailMultiAlternatives)
         self.assertEqual(message.to, ["ada@example.org"])
         self.assertEqual(message.from_email, settings.DEFAULT_FROM_EMAIL)
         self.assertNotIn("\n", message.subject)
         self.assertIn("https://testserver/invite/#", message.body)
+
         [(html, kind)] = message.alternatives
         self.assertEqual(kind, "text/html")
         self.assertIn('href="https://testserver/invite/#', str(html))
@@ -54,6 +56,7 @@ class AddressedInvitationTest(AddressedTests, TestCase):
                 page = self.invite(f"ada{n}@example.org")
                 self.assertContains(page, "The mail did not go out")
                 self.assertContains(page, "https://testserver/invite/#")
+
         self.assertEqual(Invitation.objects.count(), 2)
 
     def test_plain_text_parts_are_not_html_escaped(self):
@@ -64,6 +67,7 @@ class AddressedInvitationTest(AddressedTests, TestCase):
     def test_an_address_is_required_and_checked_like_an_account(self):
         account(email="taken@example.org")
         baker.make(Invitation, identifier="asked@example.org", expires_at="2999-01-01T00:00Z")
+
         for identifier, error in (
             ("", "This field is required."),
             ("not an address", "Enter a valid email address."),
@@ -74,6 +78,7 @@ class AddressedInvitationTest(AddressedTests, TestCase):
         ):
             with self.subTest(identifier=identifier):
                 self.assertContains(self.invite(identifier), error)
+
         self.assertEqual(Invitation.objects.count(), 1)
         self.assertEqual(mail.outbox, [])
 
@@ -90,6 +95,7 @@ class AddressedInvitationTest(AddressedTests, TestCase):
             ]
         ):
             self.invite()
+
         self.assertEqual(mail.outbox[0].subject, "A seat for you")
 
     def test_a_withdrawn_address_can_be_invited_again(self):
@@ -97,6 +103,7 @@ class AddressedInvitationTest(AddressedTests, TestCase):
         withdrawn = Invitation.objects.get()
         self.client.post(reverse("ithibati:withdraw_invitation", args=[withdrawn.pk]))
         self.invite()
+
         self.assertEqual(len(mail.outbox), 2)
         self.assertEqual(Invitation.objects.all().naming("ada@example.org").count(), 1)
 
@@ -106,6 +113,7 @@ class NamedInvitationTest(TestCase):
         self.client.force_login(account())
         page = self.client.get(reverse("ithibati:invitations"))
         self.assertNotContains(page, 'name="identifier"')
+
         self.client.post(reverse("ithibati:invitations"), {"note": "For Ada"})
         self.assertEqual(Invitation.objects.get().identifier, "")
         self.assertEqual(mail.outbox, [])
@@ -118,6 +126,7 @@ class BoundRegistrationTest(TestCase):
     def test_the_page_learns_the_bound_address_from_the_token(self):
         invitation(identifier="ada@example.org")
         answer = self.post("ithibati:invitation_identifier", {"token": "token-1"})
+
         self.assertEqual(answer.json(), {"identifier": "ada@example.org"})
         self.assertEqual(
             self.post("ithibati:invitation_identifier", {"token": "nope"}).status_code, 400
@@ -131,6 +140,7 @@ class BoundRegistrationTest(TestCase):
         )
         self.assertEqual(answer.status_code, 400)
         self.assertEqual(answer.json()["error"], "username_invalid")
+
         accepted = self.post(
             "ithibati:registration_options", {"token": "token-1", "username": "Ada@example.org"}
         )

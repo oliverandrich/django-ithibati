@@ -8,6 +8,7 @@ from django.http import HttpRequest
 
 def json_body(request: HttpRequest) -> dict[str, Any]:
     """The request's JSON object, or an empty one for anything else."""
+
     try:
         body = json.loads(request.body)
         # Half a surrogate pair is valid JSON, but neither a digest nor a database takes it.

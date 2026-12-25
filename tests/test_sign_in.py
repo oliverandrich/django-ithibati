@@ -49,6 +49,7 @@ class SignInTest(TestCase):
                     self.assertContains(page, "Email address")
                     self.assertContains(page, 'type="email"')
                     self.assertNotContains(page, "Username")
+
         self.assertContains(self.client.get(reverse("ithibati:login")), "Username")
 
     def test_options_ask_for_any_passkey_of_this_site(self):
@@ -86,6 +87,7 @@ class SignInTest(TestCase):
         later = timezone.now() + timedelta(minutes=6)
         with mock.patch("ithibati.views.timezone.now", return_value=later):
             response = self.verify(credential)
+
         self.assertEqual(response.status_code, 400)
         self.assertNotIn(SESSION_KEY, self.client.session)
 
@@ -99,6 +101,7 @@ class SignInTest(TestCase):
         options = self.options()
         self.authenticator.origin = "https://phishing.example"
         response = self.verify(self.authenticator.get(options))
+
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json(), {"error": "passkey_refused"})
         self.assertNotIn(SESSION_KEY, self.client.session)

@@ -15,6 +15,7 @@ class AdminSite(admin.AdminSite):
     def has_permission(self, request) -> bool:
         if not (super().has_permission(request) and is_recent(request)):
             return False
+
         # Each admin request renews the confirmation, so it lapses after idle minutes only.
         confirm(request)
         return True
@@ -22,6 +23,7 @@ class AdminSite(admin.AdminSite):
     def login(self, request, extra_context=None):
         # Django's admin sends every refused request here, with the page it wanted as next.
         next_url = request.GET.get("next") or reverse("admin:index", current_app=self.name)
+
         user = request.user
         if not user.is_authenticated:
             return redirect_to_login(next_url, reverse("ithibati:login"))

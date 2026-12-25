@@ -16,6 +16,7 @@ getting-started
 templates
 javascript
 confirmation
+invitations
 sessions
 mail
 rate-limits

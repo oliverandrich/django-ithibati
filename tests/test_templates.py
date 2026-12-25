@@ -16,6 +16,7 @@ class TemplateClassesTest(SimpleTestCase):
     def test_every_class_comes_from_ithibati_css(self):
         css = (TEMPLATES.parents[1] / "static" / "ithibati" / "ithibati.css").read_text()
         defined = set(re.findall(r"\.(ithibati[\w-]*)", css))
+
         for page in PAGES:
             with self.subTest(page=page.name):
                 used = set()

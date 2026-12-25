@@ -79,6 +79,7 @@ class ConfirmationTest(TestCase):
         stranger = account()
         code = RecoveryCode.replace_for(stranger)[0]
         response = self.client.post(reverse("ithibati:confirm"), {"code": code})
+
         self.assertEqual(response.status_code, 200)
         self.assertFalse(self.is_recent())
         self.assertFalse(RecoveryCode.objects.filter(user=stranger, used_at__isnull=False).exists())
@@ -133,6 +134,7 @@ class RecoveryCodesPageTest(TestCase):
 
     def test_the_page_needs_a_recent_confirmation(self):
         response = self.client.post(reverse("ithibati:recovery_codes"))
+
         self.assertRedirects(
             response,
             f"{reverse('ithibati:confirm')}?next=/account/recovery-codes/",
@@ -144,6 +146,7 @@ class RecoveryCodesPageTest(TestCase):
         self.confirmed()
         response = self.client.post(reverse("ithibati:recovery_codes"))
         fresh = response.context["recovery_codes"]
+
         self.assertEqual(len(fresh), 12)
         self.assertTrue(set(fresh).isdisjoint(self.old))
         self.assertEqual(RecoveryCode.redeem(self.old[0]), (None, []))
@@ -163,6 +166,7 @@ class ConfirmationRequiredTest(TestCase):
                 "user": self.user.pk,
                 "at": confirmed_at.timestamp(),
             }
+
         return self.view(request)
 
     def test_without_an_account_it_asks_to_sign_in(self):

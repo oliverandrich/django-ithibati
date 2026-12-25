@@ -20,6 +20,7 @@ User = get_user_model()
 
 def token_of(message) -> str:
     """The token after "#" in the link a mail carries."""
+
     return message.body.split("/account/address/confirm/#")[1].split()[0]
 
 
@@ -38,9 +39,11 @@ class RequestTest(AddressedTests, TestCase):
         [message] = mail.outbox
         self.assertEqual(message.to, ["ada@new.example"])
         self.assertIn("https://testserver/account/address/confirm/#", message.body)
+
         request = AddressRequest.objects.get()
         self.assertEqual(request.token_hash, digest(token_of(message)))
         self.assertContains(page, "A link to ada@new.example is waiting")
+
         self.ada.refresh_from_db()
         self.assertEqual(self.ada.email, "ada@example.org")
 
@@ -51,6 +54,7 @@ class RequestTest(AddressedTests, TestCase):
         )
         with keeps_spaces:
             self.ask(" ada@new.example ")
+
         self.assertEqual(AddressRequest.objects.get().address, "ada@new.example")
         self.assertEqual(mail.outbox[0].to, ["ada@new.example"])
 
@@ -62,6 +66,7 @@ class RequestTest(AddressedTests, TestCase):
     def test_refused_addresses_say_why_and_send_nothing(self):
         account(email="taken@example.org")
         baker.make(Invitation, identifier="asked@example.org", expires_at="2999-01-01T00:00Z")
+
         for new, reason in (
             ("ada@example.org", "This address already identifies your account."),
             ("taken@example.org", "This account exists already."),
@@ -70,13 +75,16 @@ class RequestTest(AddressedTests, TestCase):
         ):
             with self.subTest(new=new):
                 self.assertContains(self.ask(new), reason)
+
         self.assertEqual(mail.outbox, [])
         self.assertFalse(AddressRequest.objects.exists())
 
     def test_five_requests_a_day_mail_nobody_more(self):
         for n in range(5):
             self.ask(f"new{n}@example.org")
+
         page = self.ask("sixth@example.org")
+
         self.assertContains(page, "Too many requests for a new address. Try again tomorrow.")
         self.assertEqual(len(mail.outbox), 5)
         self.assertEqual(AddressRequest.objects.get().address, "new4@example.org")
@@ -87,6 +95,7 @@ class RequestTest(AddressedTests, TestCase):
             mail.EmailMultiAlternatives, "send", side_effect=smtplib.SMTPException("down")
         ):
             page = self.ask("second@example.org")
+
         self.assertContains(page, "The link could not be sent. Try again.")
         self.assertEqual(AddressRequest.objects.get().address, "first@example.org")
 
@@ -118,9 +127,11 @@ class ConfirmTest(AddressedTests, TestCase):
     def test_confirming_writes_the_address_and_tells_the_old_one(self):
         page = self.client.post(self.PAGE, {"token": self.token})
         self.assertContains(page, "Your account is identified by ada@new.example now.")
+
         self.ada.refresh_from_db()
         self.assertEqual(self.ada.email, "ada@new.example")
         self.assertFalse(AddressRequest.objects.exists())
+
         [notice] = mail.outbox
         self.assertEqual(notice.to, ["ada@example.org"])
         self.assertIn("ada@new.example", notice.body)
@@ -131,6 +142,7 @@ class ConfirmTest(AddressedTests, TestCase):
         ):
             page = self.client.post(self.PAGE, {"token": self.token})
         self.assertContains(page, "The old address could not be told.")
+
         self.ada.refresh_from_db()
         self.assertEqual(self.ada.email, "ada@new.example")
 
@@ -139,13 +151,16 @@ class ConfirmTest(AddressedTests, TestCase):
         self.client.force_login(eve)
         self.assertContains(self.client.get(self.PAGE), "no longer valid")
         self.assertContains(self.client.post(self.PAGE, {"token": self.token}), "no longer valid")
+
         self.client.force_login(self.ada)
         account(email="ada@new.example")
         self.assertContains(
             self.client.post(self.PAGE, {"token": self.token}), "This account exists already."
         )
+
         AddressRequest.objects.update(expires_at=timezone.now() - timedelta(seconds=1))
         self.assertContains(self.client.post(self.PAGE, {"token": self.token}), "no longer valid")
+
         self.ada.refresh_from_db()
         self.assertEqual(self.ada.email, "ada@example.org")
 
@@ -178,5 +193,6 @@ class ExpiredTest(TestCase):
         baker.make(AddressRequest, expires_at=timezone.now() + timedelta(days=1))
         baker.make(Invitation, expires_at=past)
         baker.make(Invitation, expires_at=past, accepted_at=past)
+
         self.assertEqual(AddressRequest.objects.all().expired().count(), 1)
         self.assertEqual(Invitation.objects.all().expired().count(), 1)

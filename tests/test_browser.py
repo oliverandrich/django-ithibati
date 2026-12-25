@@ -21,20 +21,25 @@ class PasskeyBrowserTest(BrowserTestCase):
         call_command("claim", stdout=out)
         self.page.goto(out.getvalue().strip())
         self.assertNotIn("#", self.page.url)
+
         self.page.fill("#username", " Chief ")
         self.page.click("[data-passkey-form] button")
         self.page.wait_for_selector("[data-registered]:not([hidden])")
         self.assertEqual(self.page.locator("[data-recovery-codes] li").count(), 12)
+
         codes = self.page.locator("[data-recovery-codes] li").all_inner_texts()
         proceed = self.page.locator("[data-continue]")
         expect(proceed).to_have_attribute("aria-disabled", "true")
+
         proceed.click(force=True)
         self.assertIn("/invite/", self.page.url)
+
         self.context.grant_permissions(["clipboard-read", "clipboard-write"])
         self.page.click("[data-copy-codes]")
         expect(self.page.locator("[data-copy-codes]")).to_have_text("Copied")
         self.assertEqual(self.page.evaluate("navigator.clipboard.readText()"), "\n".join(codes))
         expect(proceed).not_to_have_attribute("aria-disabled", "true")
+
         proceed.click()
         self.assertEqual(self.signed_in_as(), "chief")
         self.assertTrue(User.objects.get(username="chief").is_superuser)
@@ -43,6 +48,7 @@ class PasskeyBrowserTest(BrowserTestCase):
             """() => fetch('/logout/', {method: 'POST',
                 headers: {'X-CSRFToken': document.cookie.match(/csrftoken=([^;]+)/)[1]}})"""
         )
+
         # Autofill offers the new passkey, and the authenticator confirms it at once.
         self.page.goto(self.url("/login/"))
         self.assertEqual(self.signed_in_as(), "chief")
@@ -52,6 +58,7 @@ class PasskeyBrowserTest(BrowserTestCase):
         self.without_autofill()
         self.page.goto(self.url("/login/"))
         expect(self.page.locator("[data-passkey-message]")).to_have_text("")
+
         self.page.click("[data-passkey-button]")
         self.assertEqual(self.signed_in_as(), "ada")
 
@@ -68,7 +75,9 @@ class PasskeyBrowserTest(BrowserTestCase):
                 document.querySelector('[data-passkey-sign-in]').replaceWith(fresh);
             }"""
         )
+
         self.page.click("[data-passkey-button]")
+
         self.assertEqual(self.signed_in_as(), "ada")
 
     def test_sign_in_with_a_recovery_code(self):
@@ -77,20 +86,25 @@ class PasskeyBrowserTest(BrowserTestCase):
         self.page.click("a[href='/recover/']")
         self.page.fill("input[name=code]", code.upper())
         self.page.click("form button")
+
         self.assertEqual(self.signed_in_as(), "ada")
 
     def test_the_last_recovery_code_shows_new_ones_and_a_second_way_on(self):
         user = account(username="ada")
         code = RecoveryCode.replace_for(user)[0]
         RecoveryCode.objects.filter(user=user).exclude(code_hash=digest(code)).delete()
+
         self.page.goto(self.url("/recover/"))
         self.page.fill("input[name=code]", code)
         self.page.click("form button")
+
         proceed = self.page.locator("[data-continue]")
         expect(proceed).to_have_attribute("aria-disabled", "true")
         expect(proceed).to_have_css("opacity", "0.5")
+
         self.page.click("[data-codes-saved] button")
         expect(proceed).not_to_have_attribute("aria-disabled", "true")
+
         proceed.click()
         self.assertEqual(self.signed_in_as(), "ada")
 
@@ -106,18 +120,22 @@ class PasskeyBrowserTest(BrowserTestCase):
         user = account()
         self.holds_passkey_of(user)
         self.recover_with_a_code(user)
+
         self.page.goto(self.url("/account/passkeys/"))
         self.page.click("[data-passkey-add] button")
         self.page.wait_for_url("**/account/confirm/**")
         self.page.click("[data-passkey-sign-in] button")
         self.page.wait_for_url(self.url("/account/passkeys/"))
+
         # A second device: an authenticator without the account's passkey.
         self.cdp.send(
             "WebAuthn.removeVirtualAuthenticator", {"authenticatorId": self.authenticator_id}
         )
         self.add_authenticator()
+
         self.page.click("[data-passkey-add] button")
         self.page.locator("input[name=label]").nth(1).wait_for()
+
         self.assertEqual(Passkey.objects.filter(user=user).count(), 2)
 
     def test_delete_a_passkey_after_a_confirmation(self):
@@ -125,12 +143,14 @@ class PasskeyBrowserTest(BrowserTestCase):
         self.holds_passkey_of(user)
         enrol(user)
         self.recover_with_a_code(user)
+
         self.page.goto(self.url("/account/passkeys/"))
         self.page.locator("form[action$='/delete/'] button").last.click()
         self.page.wait_for_url("**/account/confirm/**")
         self.page.click("[data-passkey-sign-in] button")
         self.page.wait_for_url(self.url("/account/passkeys/"))
         self.page.locator("form[action$='/delete/'] button").last.click()
+
         expect(self.page.locator("input[name=label]")).to_have_count(1)
         self.assertEqual(Passkey.objects.filter(user=user).count(), 1)
 
@@ -139,6 +159,7 @@ class PasskeyBrowserTest(BrowserTestCase):
         self.page.goto(self.url("/login/"))
         self.context.set_offline(True)
         self.page.click("[data-passkey-button]")
+
         expect(self.page.locator("[data-passkey-message]")).to_have_text(
             "Signing in did not work. Please try again."
         )
@@ -148,9 +169,11 @@ class PasskeyBrowserTest(BrowserTestCase):
         self.page.route("**/auth/authentication/options/", held.append)
         with self.page.expect_request("**/auth/authentication/options/"):
             self.page.goto(self.url("/login/"))
+
         button = self.page.locator("[data-passkey-button]")
         expect(button).to_be_disabled()
         expect(button).to_have_css("opacity", "0.5")
+
         held[0].continue_()
         expect(button).to_be_enabled(timeout=2_000)
         expect(button).to_have_css("opacity", "1")
@@ -174,10 +197,12 @@ class PasskeyBrowserTest(BrowserTestCase):
         admin = account(is_staff=True, is_superuser=True)
         self.holds_passkey_of(admin)
         self.recover_with_a_code(admin)
+
         self.page.goto(self.url("/admin/"))
         self.page.wait_for_url("**/account/confirm/**")
         self.page.click("[data-passkey-sign-in] button")
         self.page.wait_for_url(self.url("/admin/"))
+
         self.assertIn("Site administration", self.page.title())
 
     def test_the_pages_carry_the_stylesheet(self):
@@ -209,12 +234,15 @@ class AddressedBrowserTest(AddressedTests, BrowserTestCase):
         address.request(ada, "ada@new.example")
         link = re.search(r"https?://\S+", str(mail.outbox[-1].body))
         assert link
+
         self.sign_in(ada)
         self.page.goto(link.group())
         self.assertNotIn("#", self.page.url)
         expect(self.page.locator("#address-confirm")).to_contain_text("ada@new.example")
+
         self.page.locator("#address-confirm button").click()
         expect(self.page.locator("#address-changed")).to_contain_text("ada@new.example")
         self.assertIsNone(self.page.evaluate("sessionStorage.getItem('ithibati.address')"))
+
         ada.refresh_from_db()
         self.assertEqual(ada.email, "ada@new.example")

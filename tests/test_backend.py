@@ -17,6 +17,7 @@ RP_ID, ORIGIN = "testserver", "https://testserver"
 
 def sign_in(authenticator: SoftAuthenticator, change=lambda credential: None, **overrides):
     """Signs in with an assertion of `authenticator`, which `change` may alter before."""
+
     options = generate_authentication_options(rp_id=RP_ID)
     credential = authenticator.get(json.loads(options_to_json(options)))
     change(credential)
@@ -70,6 +71,7 @@ class PasskeyBackendTest(TestCase):
         for part in ({"rawId": 1}, {"id": None}, {"response": "text"}):
             with self.subTest(part=part):
                 self.assertIsNone(sign_in(self.authenticator, lambda c, part=part: c.update(part)))
+
         for part in (
             {"userHandle": 1},
             {"userHandle": "a"},

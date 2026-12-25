@@ -16,6 +16,7 @@ DOCS = Path(__file__).parents[1] / "docs"
 
 def resolve(dotted: str):
     """The object a dotted path names, such as ithibati.mail.send."""
+
     module, _, name = dotted.rpartition(".")
     try:
         return getattr(importlib.import_module(module), name)
@@ -33,6 +34,7 @@ class DocstringTest(SimpleTestCase):
             for name in names
             if ".migrations" not in name and not inspect.getdoc(importlib.import_module(name))
         ]
+
         self.assertEqual(missing, [])
 
     def test_every_name_of_the_api_page_has_a_docstring(self):
@@ -56,6 +58,7 @@ class SettingsPageTest(SimpleTestCase):
         page = (DOCS / "settings.md").read_text()
         parts = re.split(r"^### `(\w+)`$", page, flags=re.M)
         sections = dict(zip(parts[1::2], parts[2::2], strict=True))
+
         self.assertEqual(sorted(sections), sorted(conf.DEFAULTS))
         for key, default in conf.DEFAULTS.items():
             expected = f"Default: `{default!r}`".replace("'", '"')

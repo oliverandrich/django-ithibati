@@ -28,8 +28,10 @@ class AddressError(Exception):
 
 def refusal(user, address: str) -> str | None:
     """Why `user` cannot take `address`, or None."""
+
     if address == user.get_username():
         return _("This address already identifies your account.")
+
     errors = address_errors(address)
     return errors[0] if errors else None
 
@@ -40,16 +42,20 @@ def request(user, address: str) -> AddressRequest:
     A failed delivery stores nothing, so an earlier request and its link keep working.
     Raises AddressError.
     """
+
     if _spent(user):
         raise AddressError(_("Too many requests for a new address. Try again tomorrow."))
+
     address = normalized_identifier(address)
     refused = refusal(user, address)
     if refused:
         raise AddressError(refused)
+
     token = secrets.token_urlsafe(32)
     link = fragment_link("ithibati:address_confirm", token)
     if not mail.send("address_link", address, {"link": link, "address": address}):
         raise AddressError(_("The link could not be sent. Try again."))
+
     pending, _created = AddressRequest.objects.update_or_create(
         user=user,
         defaults={
@@ -58,6 +64,7 @@ def request(user, address: str) -> AddressRequest:
             "expires_at": timezone.now() + conf.invitation_lifetime(),
         },
     )
+
     return pending
 
 
@@ -67,8 +74,10 @@ def confirm(user, token: object) -> tuple[str, bool]:
     Returns the new address and whether the notice went out. Raises AddressError for a token
     that is not the account's usable request, or for an address taken meanwhile.
     """
+
     if not isinstance(token, str) or not token:
         raise AddressError(_("This link is no longer valid. It may have expired or been replaced."))
+
     with transaction.atomic():
         # One locked query: a request replaced meanwhile has another digest and fails here.
         pending = (
@@ -80,11 +89,13 @@ def confirm(user, token: object) -> tuple[str, bool]:
             raise AddressError(
                 _("This link is no longer valid. It may have expired or been replaced.")
             )
+
         account = get_user_model().objects.select_for_update().get(pk=user.pk)
         old = account.get_username()
         refused = refusal(account, pending.address)
         if refused:
             raise AddressError(refused)
+
         setattr(account, conf.username_field(), pending.address)
         try:
             # Another account may take the address between the check and the write.
@@ -92,13 +103,16 @@ def confirm(user, token: object) -> tuple[str, bool]:
                 account.save(update_fields=[conf.username_field()])
         except IntegrityError:
             raise AddressError(identifier_errors(pending.address)[0]) from None
+
         pending.delete()
+
     told = mail.send("address_notice", old, {"address": pending.address})
     return pending.address, told
 
 
 def _spent(user) -> bool:
     """Counts this request; True once the account asked more often than the day allows."""
+
     key = f"ithibati.address_requests.{user.pk}"
     cache.add(key, 0, timeout=int(BUDGET_WINDOW.total_seconds()))
     try:
@@ -107,4 +121,5 @@ def _spent(user) -> bool:
         # The entry expired between add() and incr(); this request opens a new window.
         cache.set(key, 1, timeout=int(BUDGET_WINDOW.total_seconds()))
         count = 1
+
     return count > conf.address_requests_per_day()
