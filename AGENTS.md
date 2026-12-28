@@ -73,16 +73,19 @@ src/ithibati/
 
 ## Docs
 
-`docs/` builds with Sphinx, MyST and furo on Read the Docs.
-`docs/index.md` includes the README and groups the pages into Guides, Reference and Project.
-A Home entry above the groups links to the start page.
+`docs/` builds with [Zensical](https://zensical.org) on Read the Docs.
+`nav` in `zensical.toml` groups the pages into Guides, Reference and Project; add a new page there.
+`docs/index.md` includes the README.
 The README stays a short entry: features, quickstart, links. Details belong in a guide.
 Its links point to Read the Docs, so they work on GitHub and PyPI.
 `docs/changelog.md` includes CHANGELOG.md.
-`docs/api.md` lists the public API for autodoc; add a new public name there.
+`docs/api.md` lists the public API for mkdocstrings; add a new public name there.
+A class shows its docstring alone; the option `members` names the methods to show.
+mkdocstrings reads the source without importing it.
+Document an attribute with a string below it, since mkdocstrings ignores `#:` comments.
 `docs/settings.md` lists every `ITHIBATI` key; `tests/test_docs.py` fails when one is missing.
 `tests/test_docs.py` also fails when a module or a name of `api.md` lacks a docstring.
-`mise run build-docs` builds with `-W`, as the CI job does.
+`mise run build-docs` builds with `--strict`, as the CI job does.
 `mise run serve-docs` rebuilds on change.
 
 A guide in `docs/` follows these rules, as in django-pg-sse:
