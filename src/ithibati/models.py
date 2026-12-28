@@ -122,6 +122,8 @@ class RecoveryCode(models.Model):
 
 class InvitationQuerySet(models.QuerySet):
     def usable(self):
+        """Invitations that still let a person join: neither accepted, withdrawn nor expired."""
+
         return self.filter(
             accepted_at__isnull=True, withdrawn_at__isnull=True, expires_at__gt=timezone.now()
         )
@@ -215,9 +217,13 @@ class Invitation(models.Model):
 
 class AddressRequestQuerySet(models.QuerySet):
     def usable(self):
+        """Requests whose link still works."""
+
         return self.filter(expires_at__gt=timezone.now())
 
     def expired(self):
+        """Requests whose link no longer works; prune them regularly."""
+
         return self.filter(expires_at__lte=timezone.now())
 
 

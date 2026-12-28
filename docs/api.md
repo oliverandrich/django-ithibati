@@ -2,74 +2,75 @@
 
 ## Sensitive views
 
-```{eval-rst}
-.. autodecorator:: ithibati.confirmation.confirmation_required
-.. autofunction:: ithibati.confirmation.confirm
-.. autofunction:: ithibati.confirmation.is_recent
-.. autofunction:: ithibati.confirmation.confirm_url
-```
+::: ithibati.confirmation.confirmation_required
+
+::: ithibati.confirmation.confirm
+
+::: ithibati.confirmation.is_recent
+
+::: ithibati.confirmation.confirm_url
 
 ## User model
 
-```{eval-rst}
-.. autoclass:: ithibati.validators.UsernameValidator
-.. autoclass:: ithibati.validators.AddressValidator
-```
+::: ithibati.validators.UsernameValidator
+
+::: ithibati.validators.AddressValidator
 
 ## Authentication
 
-```{eval-rst}
-.. autoclass:: ithibati.backends.PasskeyBackend
-.. autoclass:: ithibati.admin.AdminSite
-.. autoclass:: ithibati.apps.AdminConfig
-```
+::: ithibati.backends.PasskeyBackend
+
+::: ithibati.admin.AdminSite
+
+::: ithibati.apps.AdminConfig
 
 ## Models
 
-```{eval-rst}
-.. autoclass:: ithibati.models.Passkey
-.. autoclass:: ithibati.models.RecoveryCode
-   :members: redeem, replace_for
-.. autoclass:: ithibati.models.Invitation
-   :members: issue, find
-.. autoclass:: ithibati.models.InvitationQuerySet
-   :members: usable, expired
-.. autoclass:: ithibati.models.AddressRequest
-.. autoclass:: ithibati.models.AddressRequestQuerySet
-   :members: usable, expired
-```
+::: ithibati.models.Passkey
+
+::: ithibati.models.RecoveryCode
+    options:
+      members: [redeem, replace_for]
+
+::: ithibati.models.Invitation
+    options:
+      members: [issue, find]
+
+::: ithibati.models.InvitationQuerySet
+    options:
+      members: [usable, expired]
+
+::: ithibati.models.AddressRequest
+
+::: ithibati.models.AddressRequestQuerySet
+    options:
+      members: [usable, expired]
 
 ## Mail
 
-```{eval-rst}
-.. autofunction:: ithibati.mail.send
-```
+::: ithibati.mail.send
 
 ## Template tags
 
 Load them with `{% load ithibati %}`.
 
-```{eval-rst}
-.. autofunction:: ithibati.templatetags.ithibati.csrf_attributes
-```
+::: ithibati.templatetags.ithibati.csrf_attributes
 
 ## Signals
 
-```{eval-rst}
-.. autodata:: ithibati.signals.signed_out_everywhere
-   :annotation:
-.. autodata:: ithibati.signals.invitation_accepted
-   :annotation:
-```
+::: ithibati.signals.signed_out_everywhere
+
+::: ithibati.signals.invitation_accepted
 
 ## Testing
 
-```{eval-rst}
-.. autoclass:: ithibati.testing.SoftAuthenticator
-   :members: create, get
-.. autofunction:: ithibati.testing.enrol
-.. autofunction:: ithibati.testing.sign_in_confirmed
-```
+::: ithibati.testing.SoftAuthenticator
+    options:
+      members: [create, get]
+
+::: ithibati.testing.enrol
+
+::: ithibati.testing.sign_in_confirmed
 
 ## System checks
 

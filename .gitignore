@@ -66,9 +66,8 @@ ENV/
 env.bak/
 venv.bak/
 
-# mkdocs
+# zensical
 /site
-docs/_build/
 
 # ruff
 .ruff_cache/

@@ -18,7 +18,7 @@ mise run test-all       # the Python and Django matrix via tox
 mise run lint           # pre-commit, including ty and Ruff
 mise run check          # ruff and ty alone, on tracked and untracked files
 mise run messages       # update and compile the German catalogue
-mise run build-docs     # the Sphinx docs, failing on any warning
+mise run build-docs     # the docs, failing on any warning
 mise run serve-docs     # the docs on a local server, rebuilt on change
 mise run demo           # the demo project on localhost:8000
 ```

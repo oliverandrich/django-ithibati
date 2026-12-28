@@ -1,5 +1,6 @@
 """The docs render the API from docstrings and list every setting, so both must stay complete."""
 
+import ast
 import importlib
 import inspect
 import pkgutil
@@ -14,14 +15,22 @@ from ithibati import conf
 DOCS = Path(__file__).parents[1] / "docs"
 
 
-def resolve(dotted: str):
-    """The object a dotted path names, such as ithibati.mail.send."""
+def docstring(dotted: str) -> str | None:
+    """The docstring mkdocstrings shows for a class, a function or an attribute of a module."""
 
+    item = pkgutil.resolve_name(dotted)
+    if inspect.isclass(item) or inspect.isroutine(item):
+        return inspect.getdoc(item)
+
+    # An attribute's docstring is the string below it, which only the source holds.
     module, _, name = dotted.rpartition(".")
-    try:
-        return getattr(importlib.import_module(module), name)
-    except ModuleNotFoundError:
-        return importlib.import_module(dotted)
+    body = ast.parse(inspect.getsource(importlib.import_module(module))).body
+    for node, following in zip(body, body[1:], strict=False):
+        if isinstance(node, ast.Assign) and ast.unparse(node.targets[0]) == name:
+            match following:
+                case ast.Expr(value=ast.Constant(value=str(text))):
+                    return text
+    return None
 
 
 class DocstringTest(SimpleTestCase):
@@ -39,16 +48,20 @@ class DocstringTest(SimpleTestCase):
 
     def test_every_name_of_the_api_page_has_a_docstring(self):
         page = (DOCS / "api.md").read_text()
-        names = re.findall(r"^\.\. auto(?:function|class|decorator|module):: (\S+)$", page, re.M)
-        self.assertNotEqual(names, [])
-        missing = [name for name in names if not inspect.getdoc(resolve(name))]
-        self.assertEqual(missing, [])
+        entries = re.findall(
+            r"^::: (\S+)$(?:\n    options:\n      members: \[(.+)\]$)?", page, re.M
+        )
+        self.assertNotEqual(entries, [])
 
-    def test_every_data_entry_of_the_api_page_exists(self):
-        page = (DOCS / "api.md").read_text()
-        for name in re.findall(r"^\.\. autodata:: (\S+)$", page, re.M):
-            with self.subTest(name=name):
-                resolve(name)
+        names = [name for name, _ in entries]
+        names += [
+            f"{name}.{member}"
+            for name, members in entries
+            for member in re.findall(r"\w+", members)
+        ]
+
+        missing = [name for name in names if not docstring(name)]
+        self.assertEqual(missing, [])
 
 
 class SettingsPageTest(SimpleTestCase):
